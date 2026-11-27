@@ -51,6 +51,8 @@ export const LegalCenter: React.FC = () => {
       const tabFromUrl = searchParams.get('tab') as LegalTab;
       if (tabFromUrl && ['privacy', 'terms', 'security', 'compliance'].includes(tabFromUrl)) {
         setActiveTab(tabFromUrl);
+      } else {
+        setActiveTab('privacy');
       }
     }
   }, [location.pathname, searchParams]);

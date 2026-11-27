@@ -92,6 +92,8 @@ export const Dashboard: React.FC = () => {
           ? 'orders'
           : (rawTabParam as DashboardTab) || 'profile';
       setActiveTab(normalized);
+    } else {
+      setActiveTab('profile');
     }
   }, [rawTabParam]);
 

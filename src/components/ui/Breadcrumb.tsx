@@ -3,9 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Home, MoreHorizontal } from 'lucide-react';
 import { BreadcrumbItem } from '../../types/giftCard';
 import { SEO_CONFIG } from '../../config/seo';
+import { resolveBreadcrumbsFromLocation } from '../../utils/breadcrumbs';
 
 export interface BreadcrumbProps {
-  items: BreadcrumbItem[];
+  /** Optional explicit breadcrumb items. When omitted, dynamically derived from the current URL path. */
+  items?: BreadcrumbItem[];
+  /** Hide the breadcrumb bar on the root Home ('/') path when resolved items are empty. Defaults to true. */
+  hideOnHome?: boolean;
   showHome?: boolean;
   homeLabel?: string;
   homePath?: string;
@@ -88,6 +92,7 @@ export function buildBreadcrumbJsonLd(
 
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   items,
+  hideOnHome = true,
   showHome = true,
   homeLabel = 'Home',
   homePath = '/',
@@ -103,33 +108,49 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   const location = useLocation();
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Dynamically derive breadcrumb hierarchy from the current URL when explicit items are not supplied
+  const resolvedItems = useMemo<BreadcrumbItem[]>(() => {
+    if (items && items.length > 0) {
+      return items;
+    }
+    return resolveBreadcrumbsFromLocation(location.pathname, location.search);
+  }, [items, location.pathname, location.search]);
+
   // Helper to resolve canonical absolute URL for microdata & crawlers
   const getAbsoluteUrl = (path?: string): string => {
     const baseUrl = SEO_CONFIG.baseUrl.replace(/\/+$/, '');
     if (!path) {
-      const current = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/';
+      const current =
+        typeof window !== 'undefined'
+          ? `${window.location.pathname}${window.location.search}`
+          : `${location.pathname}${location.search}`;
       return `${baseUrl}${current.startsWith('/') ? current : `/${current}`}`;
     }
     if (path.startsWith('http')) return path;
     return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   };
 
-  // 1. Dynamic JSON-LD Structured Data Injection for Crawlers
+  // Dynamic JSON-LD Structured Data Injection for Search Engines
   useEffect(() => {
-    if (!enableJsonLd || items.length === 0) return;
-
     const scriptId = 'allcardstatus-breadcrumb-jsonld';
-    let scriptTag = document.getElementById(scriptId) as HTMLScriptElement | null;
+    const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
 
-    const jsonLdData = buildBreadcrumbJsonLd(items, {
+    if (!enableJsonLd || resolvedItems.length === 0) {
+      if (existingScript) {
+        existingScript.remove();
+      }
+      return;
+    }
+
+    const jsonLdData = buildBreadcrumbJsonLd(resolvedItems, {
       showHome,
       homeLabel,
       homePath,
-      currentPath: location.pathname + location.search,
+      currentPath: `${location.pathname}${location.search}`,
     });
 
-    if (!scriptTag) {
-      scriptTag = document.createElement('script');
+    const scriptTag = existingScript || document.createElement('script');
+    if (!existingScript) {
       scriptTag.id = scriptId;
       scriptTag.type = 'application/ld+json';
       document.head.appendChild(scriptTag);
@@ -137,17 +158,21 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
     scriptTag.textContent = JSON.stringify(jsonLdData);
 
     return () => {
-      const existing = document.getElementById(scriptId);
-      if (existing) {
-        existing.remove();
+      const currentTag = document.getElementById(scriptId);
+      if (currentTag) {
+        currentTag.remove();
       }
     };
-  }, [items, showHome, homeLabel, homePath, enableJsonLd, location.pathname, location.search]);
+  }, [resolvedItems, showHome, homeLabel, homePath, enableJsonLd, location.pathname, location.search]);
 
-  // Reset collapse state on navigation
+  // Reset collapse state on URL path change
   useEffect(() => {
     setIsExpanded(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
+
+  if (hideOnHome && resolvedItems.length === 0) {
+    return null;
+  }
 
   const defaultSeparator = (
     <ChevronRight
@@ -157,12 +182,11 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   );
 
   const activeSeparator = separator !== undefined ? separator : defaultSeparator;
-  const shouldCollapse = collapsible && items.length > maxMobileItems;
+  const shouldCollapse = collapsible && resolvedItems.length > maxMobileItems;
 
   return (
     <nav
       aria-label="Breadcrumb"
-      role="navigation"
       className={`flex items-center text-xs sm:text-sm font-medium ${className}`}
     >
       <ol
@@ -192,9 +216,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
               )}
               <span itemProp="name">{homeLabel}</span>
             </Link>
-            <link itemProp="item" href={getAbsoluteUrl(homePath)} />
             <meta itemProp="position" content="1" />
-            {items.length > 0 && (
+            {resolvedItems.length > 0 && (
               <span className="text-slate-400 dark:text-slate-500 shrink-0 select-none" aria-hidden="true">
                 {activeSeparator}
               </span>
@@ -203,8 +226,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
         )}
 
         {/* Dynamic Breadcrumb Trail */}
-        {items.map((item, index) => {
-          const isLast = index === items.length - 1;
+        {resolvedItems.map((item, index) => {
+          const isLast = index === resolvedItems.length - 1;
           const isCurrent = isLast || item.active;
           const position = (showHome ? 2 : 1) + index;
           const itemAbsoluteUrl = getAbsoluteUrl(
@@ -212,14 +235,14 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
           );
 
           // Collapsing condition for deep paths on mobile view
-          const isIntermediate = shouldCollapse && index > 0 && index < items.length - 1;
+          const isIntermediate = shouldCollapse && index > 0 && index < resolvedItems.length - 1;
           const isHiddenOnMobile = isIntermediate && !isExpanded;
 
           return (
             <React.Fragment key={`${item.label}-${index}`}>
               {/* Ellipsis toggle for collapsed intermediate trail on mobile */}
               {isIntermediate && index === 1 && !isExpanded && (
-                <li className="inline-flex sm:hidden items-center gap-1" aria-hidden="true">
+                <li className="inline-flex sm:hidden items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setIsExpanded(true)}
@@ -229,7 +252,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                   >
                     <MoreHorizontal className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-slate-400 dark:text-slate-500 shrink-0 select-none">
+                  <span className="text-slate-400 dark:text-slate-500 shrink-0 select-none" aria-hidden="true">
                     {activeSeparator}
                   </span>
                 </li>
@@ -244,15 +267,17 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                 itemType="https://schema.org/ListItem"
               >
                 {isCurrent || !item.path ? (
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-slate-900 dark:text-white font-semibold truncate max-w-[140px] xs:max-w-[200px] sm:max-w-[320px] md:max-w-[420px] px-1.5 py-0.5 ${activeClassName}`}
-                    aria-current="page"
-                    itemProp="name"
-                    title={item.label}
-                  >
-                    {item.icon && <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
-                    <span className="truncate">{item.label}</span>
-                  </span>
+                  <>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-slate-900 dark:text-white font-semibold truncate max-w-[140px] xs:max-w-[200px] sm:max-w-[320px] md:max-w-[420px] px-1.5 py-0.5 ${activeClassName}`}
+                      aria-current="page"
+                      title={item.label}
+                    >
+                      {item.icon && <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
+                      <span itemProp="name" className="truncate">{item.label}</span>
+                    </span>
+                    <link itemProp="item" href={itemAbsoluteUrl} />
+                  </>
                 ) : (
                   <Link
                     to={item.path}
@@ -265,8 +290,6 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                   </Link>
                 )}
 
-                {/* Schema.org item URL link & position metadata for crawlers */}
-                <link itemProp="item" href={itemAbsoluteUrl} />
                 <meta itemProp="position" content={position.toString()} />
 
                 {!isLast && (
@@ -282,4 +305,5 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
     </nav>
   );
 };
+
 

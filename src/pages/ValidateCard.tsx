@@ -428,7 +428,13 @@ export const ValidateCard: React.FC = () => {
       searchParams.get('slug');
 
     if (!rawParam) {
-      // If URL has no card param and user navigated directly, keep selectedBrand as null unless already selected
+      if (selectedBrand) {
+        setSelectedBrand(null);
+        setIsCustomBrand(false);
+        setVerificationResult(null);
+        setValidationRecord(null);
+        setFormErrors({});
+      }
       return;
     }
 

@@ -23,7 +23,6 @@ import {
   UserCheck,
   Zap,
   ArrowLeft,
-  ChevronRight,
   Terminal,
   Shield,
   Layers,
@@ -38,6 +37,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { SEO } from '../components/common/SEO';
 import { useAuth } from '../context/AuthContext';
 import * as adminService from '../services/adminService';
@@ -294,15 +294,9 @@ export const AdminSystemTest: React.FC = () => {
       />
       <div className="max-w-7xl mx-auto space-y-8">
         
-        {/* Navigation Breadcrumb & Back Link */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            <Link to="/dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-              Dashboard
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-slate-900 dark:text-white font-bold">System Diagnostics</span>
-          </div>
+        {/* Dynamic Navigation Breadcrumb & Status Badge */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Breadcrumb enableJsonLd={false} />
 
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900">
