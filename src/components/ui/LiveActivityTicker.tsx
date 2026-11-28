@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, ShieldCheck, ArrowRight, Activity, CheckCircle2, Lock } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface LiveEvent {
   id: string;
@@ -38,6 +39,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
   todayVerified = 300 + Math.floor(Math.random() * 251),
   showButtons = true,
 }) => {
+  const { t } = useLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [fade, setFade] = useState(true);
@@ -94,7 +96,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span className="font-mono uppercase font-bold tracking-wider">Live Today</span>
+              <span className="font-mono uppercase font-bold tracking-wider">{t('ticker.liveToday')}</span>
             </div>
           </div>
 
@@ -138,7 +140,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-[11px] sm:text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-white" />
-              <span>Buy Gift Card</span>
+              <span>{t('card.buyGiftCard')}</span>
             </Link>
 
             <Link
@@ -147,7 +149,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[11px] sm:text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-white" />
-              <span>Check Card Status</span>
+              <span>{t('card.checkCardStatus')}</span>
             </Link>
           </div>
         )}
@@ -201,11 +203,11 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
         <div className="hidden lg:flex items-center gap-3 text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
           <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="w-3 h-3" />
-            Instant eDelivery
+            {t('hero.instantEdelivery')}
           </span>
           <span className="flex items-center gap-1">
             <Lock className="w-3 h-3 text-[#2563EB]" />
-            256-Bit Encrypted
+            {t('hero.encrypted')}
           </span>
         </div>
 

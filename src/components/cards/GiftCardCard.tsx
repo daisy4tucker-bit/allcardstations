@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, ShieldCheck } from 'lucide-react';
 import { GiftCard } from '../../types/giftCard';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface GiftCardCardProps {
   giftCard: GiftCard;
@@ -17,6 +18,7 @@ export const GiftCardCard: React.FC<GiftCardCardProps> = ({
   className = '' 
 }) => {
   const { name, slug, image, themeColor, symbol } = giftCard;
+  const { t } = useLanguage();
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const [isImageError, setIsImageError] = useState(false);
 
@@ -85,10 +87,10 @@ export const GiftCardCard: React.FC<GiftCardCardProps> = ({
         <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2.5 z-20 flex items-center gap-1 sm:gap-1.5 pointer-events-none">
           <span className="inline-flex items-center gap-1 bg-slate-950/85 backdrop-blur-md px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold text-[#86A98D] border border-[#86A98D]/40">
             <span className="w-1.5 h-1.5 rounded-full bg-[#86A98D] animate-pulse"></span>
-            In Stock
+            {t('card.inStock')}
           </span>
           <span className="inline-flex items-center gap-1 bg-slate-950/85 backdrop-blur-md px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold text-amber-300 border border-amber-500/30">
-            Instant
+            {t('card.instant')}
           </span>
         </div>
       </div>
@@ -106,7 +108,7 @@ export const GiftCardCard: React.FC<GiftCardCardProps> = ({
           className="w-full py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
-          <span>Buy Gift Card</span>
+          <span>{t('card.buyGiftCard')}</span>
         </Link>
 
         <Link
@@ -115,7 +117,7 @@ export const GiftCardCard: React.FC<GiftCardCardProps> = ({
           className="w-full py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-white dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 border border-[#2563EB] dark:border-blue-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer"
         >
           <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" />
-          <span>Check Card Status</span>
+          <span>{t('card.checkCardStatus')}</span>
         </Link>
       </div>
     </div>

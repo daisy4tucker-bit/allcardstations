@@ -4,6 +4,7 @@ import { ChevronRight, Home, MoreHorizontal } from 'lucide-react';
 import { BreadcrumbItem } from '../../types/giftCard';
 import { SEO_CONFIG } from '../../config/seo';
 import { resolveBreadcrumbsFromLocation } from '../../utils/breadcrumbs';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface BreadcrumbProps {
   /** Optional explicit breadcrumb items. When omitted, dynamically derived from the current URL path. */
@@ -94,7 +95,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   items,
   hideOnHome = true,
   showHome = true,
-  homeLabel = 'Home',
+  homeLabel,
   homePath = '/',
   homeIcon,
   separator,
@@ -106,15 +107,21 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   maxMobileItems = 3,
 }) => {
   const location = useLocation();
+  const { t, translatePhrase } = useLanguage();
+  const resolvedHomeLabel = homeLabel || t('breadcrumb.home');
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Dynamically derive breadcrumb hierarchy from the current URL when explicit items are not supplied
   const resolvedItems = useMemo<BreadcrumbItem[]>(() => {
-    if (items && items.length > 0) {
-      return items;
-    }
-    return resolveBreadcrumbsFromLocation(location.pathname, location.search);
-  }, [items, location.pathname, location.search]);
+    const rawItems =
+      items && items.length > 0
+        ? items
+        : resolveBreadcrumbsFromLocation(location.pathname, location.search);
+    return rawItems.map((item) => ({
+      ...item,
+      label: translatePhrase(item.label),
+    }));
+  }, [items, location.pathname, location.search, translatePhrase]);
 
   // Helper to resolve canonical absolute URL for microdata & crawlers
   const getAbsoluteUrl = (path?: string): string => {
@@ -144,7 +151,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
 
     const jsonLdData = buildBreadcrumbJsonLd(resolvedItems, {
       showHome,
-      homeLabel,
+      homeLabel: resolvedHomeLabel,
       homePath,
       currentPath: `${location.pathname}${location.search}`,
     });
@@ -163,7 +170,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
         currentTag.remove();
       }
     };
-  }, [resolvedItems, showHome, homeLabel, homePath, enableJsonLd, location.pathname, location.search]);
+  }, [resolvedItems, showHome, resolvedHomeLabel, homePath, enableJsonLd, location.pathname, location.search]);
 
   // Reset collapse state on URL path change
   useEffect(() => {
@@ -206,7 +213,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
               to={homePath}
               className={`group inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-1.5 py-0.5 rounded-md hover:bg-slate-100/80 dark:hover:bg-slate-800/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${linkClassName}`}
               itemProp="item"
-              title={homeLabel}
+              title={resolvedHomeLabel}
             >
               {homeIcon || (
                 <Home
@@ -214,7 +221,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
                   aria-hidden="true"
                 />
               )}
-              <span itemProp="name">{homeLabel}</span>
+              <span itemProp="name">{resolvedHomeLabel}</span>
             </Link>
             <meta itemProp="position" content="1" />
             {resolvedItems.length > 0 && (

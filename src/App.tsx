@@ -8,10 +8,12 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AccentThemeProvider } from './context/AccentThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ScrollToTop } from './components/utils/ScrollToTop';
 import { TawkToChat } from './components/common/TawkToChat';
+import { TranslationBanner } from './components/common/TranslationBanner';
 
 // Pages
 import { Home } from './pages/Home';
@@ -35,51 +37,54 @@ export default function App() {
   return (
     <ThemeProvider>
       <AccentThemeProvider>
-        <AuthProvider>
-          <BrowserRouter>
-          <ScrollToTop />
-          <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200">
-            <Navbar />
-            <div className="flex-1 flex flex-col">
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/gift-cards" element={<GiftCards />} />
-                <Route path="/gift-cards/:slug" element={<GiftCardDetails />} />
-                <Route path="/validate" element={<ValidateCard />} />
-                <Route path="/verify" element={<ValidateCard />} />
-                <Route path="/how-it-works" element={<HowItWorks />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/faq" element={<FAQ />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/signin" element={<Navigate to="/admin" replace />} />
-                <Route path="/signup" element={<Navigate to="/" replace />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/checkout/:slug" element={<Checkout />} />
-                
-                {/* Admin Diagnostic Routes */}
-                <Route path="/admin" element={<AdminSystemTest />} />
-                <Route path="/admin/system-test" element={<AdminSystemTest />} />
-                <Route path="/admin-system-test" element={<AdminSystemTest />} />
-                
-                {/* Consolidated Legal & Compliance Center routes */}
-                <Route path="/legal" element={<LegalCenter />} />
-                <Route path="/privacy" element={<LegalCenter />} />
-                <Route path="/terms" element={<LegalCenter />} />
-                <Route path="/security" element={<LegalCenter />} />
-                <Route path="/compliance" element={<LegalCenter />} />
-                <Route path="/sitemap" element={<Sitemap />} />
-                
-                {/* 404 Catch-All */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
+        <LanguageProvider>
+          <AuthProvider>
+            <BrowserRouter>
+            <ScrollToTop />
+            <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200">
+              <Navbar />
+              <TranslationBanner />
+              <div className="flex-1 flex flex-col">
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/gift-cards" element={<GiftCards />} />
+                  <Route path="/gift-cards/:slug" element={<GiftCardDetails />} />
+                  <Route path="/validate" element={<ValidateCard />} />
+                  <Route path="/verify" element={<ValidateCard />} />
+                  <Route path="/how-it-works" element={<HowItWorks />} />
+                  <Route path="/about" element={<About />} />
+                  <Route path="/faq" element={<FAQ />} />
+                  <Route path="/contact" element={<Contact />} />
+                  <Route path="/signin" element={<Navigate to="/admin" replace />} />
+                  <Route path="/signup" element={<Navigate to="/" replace />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/checkout/:slug" element={<Checkout />} />
+                  
+                  {/* Admin Diagnostic Routes */}
+                  <Route path="/admin" element={<AdminSystemTest />} />
+                  <Route path="/admin/system-test" element={<AdminSystemTest />} />
+                  <Route path="/admin-system-test" element={<AdminSystemTest />} />
+                  
+                  {/* Consolidated Legal & Compliance Center routes */}
+                  <Route path="/legal" element={<LegalCenter />} />
+                  <Route path="/privacy" element={<LegalCenter />} />
+                  <Route path="/terms" element={<LegalCenter />} />
+                  <Route path="/security" element={<LegalCenter />} />
+                  <Route path="/compliance" element={<LegalCenter />} />
+                  <Route path="/sitemap" element={<Sitemap />} />
+                  
+                  {/* 404 Catch-All */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </div>
+              <Footer />
+              <TawkToChat />
             </div>
-            <Footer />
-            <TawkToChat />
-          </div>
-        </BrowserRouter>
-      </AuthProvider>
-    </AccentThemeProvider>
-  </ThemeProvider>
+            </BrowserRouter>
+          </AuthProvider>
+        </LanguageProvider>
+      </AccentThemeProvider>
+    </ThemeProvider>
   );
 }
 

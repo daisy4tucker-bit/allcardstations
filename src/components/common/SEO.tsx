@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { SEO_CONFIG, formatPageTitle, getCanonicalUrl } from '../../config/seo';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface SEOProps {
   title?: string;
@@ -26,6 +27,8 @@ export const SEO: React.FC<SEOProps> = ({
   twitterCard = 'summary_large_image',
   structuredData,
 }) => {
+  const { languageInfo } = useLanguage();
+
   useEffect(() => {
     // 1. Page Title
     const formattedTitle = formatPageTitle(title);
@@ -79,7 +82,7 @@ export const SEO: React.FC<SEOProps> = ({
     setMetaTag('meta[property="og:url"]', 'property', 'og:url', targetCanonical);
     setMetaTag('meta[property="og:type"]', 'property', 'og:type', ogType);
     setMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', SEO_CONFIG.brandName);
-    setMetaTag('meta[property="og:locale"]', 'property', 'og:locale', 'en_US');
+    setMetaTag('meta[property="og:locale"]', 'property', 'og:locale', languageInfo.ogLocale || 'en_US');
     setMetaTag('meta[property="og:image"]', 'property', 'og:image', ogImage);
     setMetaTag('meta[property="og:image:secure_url"]', 'property', 'og:image:secure_url', ogImage);
     setMetaTag('meta[property="og:image:width"]', 'property', 'og:image:width', '1200');
@@ -137,6 +140,7 @@ export const SEO: React.FC<SEOProps> = ({
     ogImage,
     twitterCard,
     structuredData,
+    languageInfo.ogLocale,
   ]);
 
   return null;

@@ -30,9 +30,11 @@ import { SEO_CONFIG } from '../config/seo';
 import { GIFT_CARDS } from '../data/brands';
 import { FEATURES } from '../data/features';
 import { CategoryType } from '../types/giftCard';
+import { useLanguage } from '../context/LanguageContext';
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
+  const { t, translatePhrase } = useLanguage();
 
   // Dynamic live random numbers for Gift Cards Purchased and Verified (All-Time vs Today)
   const [giftCardsPurchased, setGiftCardsPurchased] = useState<number>(() => {
@@ -83,14 +85,14 @@ export const Home: React.FC = () => {
 
   // Quick categories for the Hero bar
   const heroCategories: { label: string; value: CategoryType; icon: string }[] = [
-    { label: 'All Cards', value: 'All', icon: '✨' },
-    { label: 'Gaming', value: 'Gaming', icon: '🎮' },
-    { label: 'Shopping', value: 'Shopping', icon: '🛍️' },
-    { label: 'Entertainment', value: 'Entertainment', icon: '🎬' },
-    { label: 'Food & Dining', value: 'Food', icon: '🍔' },
-    { label: 'Technology', value: 'Technology', icon: '💻' },
-    { label: 'Fashion', value: 'Fashion', icon: '👔' },
-    { label: 'Travel', value: 'Travel', icon: '✈️' },
+    { label: t('catalog.allCategories'), value: 'All', icon: '✨' },
+    { label: t('catalog.gaming'), value: 'Gaming', icon: '🎮' },
+    { label: t('catalog.shopping'), value: 'Shopping', icon: '🛍️' },
+    { label: t('catalog.entertainment'), value: 'Entertainment', icon: '🎬' },
+    { label: t('catalog.food'), value: 'Food', icon: '🍔' },
+    { label: t('catalog.technology'), value: 'Technology', icon: '💻' },
+    { label: t('catalog.fashion'), value: 'Fashion', icon: '👔' },
+    { label: t('catalog.travel'), value: 'Travel', icon: '✈️' },
   ];
 
   // Search auto-suggestions
@@ -173,15 +175,15 @@ export const Home: React.FC = () => {
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-slate-700 dark:text-slate-300 font-medium">
               <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 text-xs sm:text-sm">
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
-                <span>Instant eDelivery</span>
+                <span>{t('hero.instantEdelivery')}</span>
               </div>
               <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 text-xs sm:text-sm">
                 <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563EB] shrink-0" />
-                <span>256-bit Encrypted</span>
+                <span>{t('hero.encrypted')}</span>
               </div>
               <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 text-xs sm:text-sm">
                 <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
-                <span>Zero Inactivity Fees</span>
+                <span>{t('hero.zeroFees')}</span>
               </div>
               <button
                 type="button"
@@ -192,7 +194,7 @@ export const Home: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-300 dark:border-amber-500/80 bg-amber-50/90 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 font-bold text-xs sm:text-sm transition-all shadow-2xs cursor-pointer hover:scale-105 active:scale-95"
               >
                 <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-500 text-amber-500 shrink-0" />
-                <span>Client Reviews (4.9/5)</span>
+                <span>{t('hero.clientReviews')}</span>
               </button>
             </div>
 
@@ -204,13 +206,13 @@ export const Home: React.FC = () => {
           <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/60">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span>Instant Digital Marketplace & Verification</span>
+              <span>{t('hero.badge')}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-4xl font-extrabold tracking-tight text-[#1E293B] dark:text-white leading-tight sm:leading-tight">
-              AllCardStatus – Digital Gift Cards & Instant Card Validation
+              {t('hero.title')}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Choose an action below to get started. You can purchase authentic digital gift cards with instant electronic delivery, or verify the status and balance of an existing card.
+              {t('hero.subtitle')}
             </p>
           </div>
 
@@ -225,12 +227,12 @@ export const Home: React.FC = () => {
                     <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
                   <div>
-                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">Option 1</span>
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1E293B] dark:text-white leading-snug">Buy a Gift Card</h2>
+                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">{t('hero.option1')}</span>
+                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.buyTitle')}</h2>
                   </div>
                 </div>
                 <p className="text-xs sm:text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Purchase authentic digital gift cards for Apple, Amazon, Steam, Xbox, PlayStation, and 50+ brands. Delivered to your email instantly.
+                  {t('hero.buyDesc')}
                 </p>
                 <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1">
                   {['Apple', 'Amazon', 'PlayStation', 'Xbox', 'Steam', 'Target'].map((brand) => (
@@ -248,7 +250,7 @@ export const Home: React.FC = () => {
                   className="w-full min-h-[44px] py-3 sm:py-3.5 px-5 rounded-xl sm:rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white font-bold text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
                 >
                   <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>Browse & Buy Cards</span>
+                  <span>{t('hero.browseBuyBtn')}</span>
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </Link>
               </div>
@@ -262,15 +264,15 @@ export const Home: React.FC = () => {
                     <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
                   <div>
-                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">Option 2</span>
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1E293B] dark:text-white leading-snug">Check Card Status</h2>
+                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">{t('hero.option2')}</span>
+                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.checkTitle')}</h2>
                   </div>
                 </div>
                 <p className="text-xs sm:text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Check if your gift card is active, verify its available balance, or test your physical card code and receipt photos securely.
+                  {t('hero.checkDesc')}
                 </p>
                 <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1">
-                  {['Balance Check', 'Code Authenticity', 'Photo Verification', 'Instant Results'].map((tag) => (
+                  {[t('hero.tagBalance'), t('hero.tagAuthenticity'), t('hero.tagPhoto'), t('hero.tagInstant')].map((tag) => (
                     <span key={tag} className="text-xs px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-300 font-medium">
                       {tag}
                     </span>
@@ -285,7 +287,7 @@ export const Home: React.FC = () => {
                   className="w-full min-h-[44px] py-3 sm:py-3.5 px-5 rounded-xl sm:rounded-2xl border-2 border-[#2563EB] dark:border-blue-500 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 active:scale-[0.99] text-[#2563EB] dark:text-blue-400 font-bold text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
                 >
                   <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#2563EB] dark:text-blue-400" />
-                  <span>Check Card Status</span>
+                  <span>{t('card.checkCardStatus')}</span>
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </Link>
               </div>
@@ -313,7 +315,7 @@ export const Home: React.FC = () => {
                         setShowHeroSuggestions(true);
                       }}
                       onFocus={() => setShowHeroSuggestions(true)}
-                      placeholder="Search card by brand (e.g. Apple, Amazon, Steam)..."
+                      placeholder={t('hero.searchPlaceholder')}
                       className="w-full pl-10 sm:pl-11 pr-24 sm:pr-28 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm md:text-base text-[#1E293B] dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] transition-all shadow-2xs"
                     />
                     <button
@@ -321,7 +323,7 @@ export const Home: React.FC = () => {
                       id="hero-search-submit-btn"
                       className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 sm:px-5 rounded-lg sm:rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs min-h-[36px]"
                     >
-                      <span>Search</span>
+                      <span>{t('hero.searchBtn')}</span>
                     </button>
                   </div>
                 </form>
@@ -333,7 +335,7 @@ export const Home: React.FC = () => {
                     onMouseLeave={() => setShowHeroSuggestions(false)}
                   >
                     <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 py-1.5 border-b border-slate-100 dark:border-slate-800">
-                      Matching Gift Cards
+                      {t('hero.matchingCards')}
                     </div>
                     <div className="py-1">
                       {filteredSuggestions.map((item) => (
@@ -364,11 +366,11 @@ export const Home: React.FC = () => {
             <div className="lg:col-span-5 flex flex-wrap items-center justify-center lg:justify-end gap-3 sm:gap-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#86A98D] shrink-0" />
-                <span className="text-[#1E293B] dark:text-slate-300">Instant Delivery</span>
+                <span className="text-[#1E293B] dark:text-slate-300">{t('hero.instantDelivery')}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Lock className="w-4 h-4 text-[#2563EB] shrink-0" />
-                <span className="text-[#1E293B] dark:text-slate-300">256-bit Secure</span>
+                <span className="text-[#1E293B] dark:text-slate-300">{t('hero.secure256')}</span>
               </div>
               <button
                 type="button"
@@ -378,7 +380,7 @@ export const Home: React.FC = () => {
                 className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-300 dark:border-amber-500/80 bg-amber-50/90 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 cursor-pointer font-bold transition-all shadow-xs"
               >
                 <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
-                <span>4.9/5 Reviews</span>
+                <span>{t('hero.reviewsShort')}</span>
               </button>
             </div>
 
@@ -392,8 +394,8 @@ export const Home: React.FC = () => {
                   1
                 </div>
                 <div>
-                  <div className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-white">Choose Brand</div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Apple, Steam, Xbox & more</div>
+                  <div className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-white">{t('hero.step1Title')}</div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{t('hero.step1Desc')}</div>
                 </div>
               </div>
 
@@ -402,8 +404,8 @@ export const Home: React.FC = () => {
                   2
                 </div>
                 <div>
-                  <div className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-white">Buy or Check Code</div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Select amount or enter code</div>
+                  <div className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-white">{t('hero.step2Title')}</div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{t('hero.step2Desc')}</div>
                 </div>
               </div>
 
@@ -412,8 +414,8 @@ export const Home: React.FC = () => {
                   3
                 </div>
                 <div>
-                  <div className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-white">Instant Result</div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Get code or balance status</div>
+                  <div className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-white">{t('hero.step3Title')}</div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{t('hero.step3Desc')}</div>
                 </div>
               </div>
             </div>
@@ -432,11 +434,11 @@ export const Home: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 <h3 className="text-xs sm:text-sm uppercase font-mono tracking-wider text-[#2563EB] dark:text-blue-400 font-bold">
-                  Verified Marketplace Metrics
+                  {t('stats.heading')}
                 </h3>
               </div>
               <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Comparing all-time platform volume with live 24-hour activity.
+                {t('stats.subheading')}
               </p>
             </div>
 
@@ -451,7 +453,7 @@ export const Home: React.FC = () => {
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                Overall vs Today
+                {t('stats.overallVsToday')}
               </button>
               <button
                 type="button"
@@ -462,7 +464,7 @@ export const Home: React.FC = () => {
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                All-Time Total
+                {t('stats.allTimeTotal')}
               </button>
               <button
                 type="button"
@@ -473,7 +475,7 @@ export const Home: React.FC = () => {
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Today (24h)
+                {t('stats.today24h')}
               </button>
             </div>
           </div>
@@ -488,10 +490,10 @@ export const Home: React.FC = () => {
                   ? `${todayCardsPurchased.toLocaleString()}` 
                   : `${giftCardsPurchased.toLocaleString()}+`,
                 label: statsView === 'today' 
-                  ? 'Cards Purchased Today' 
+                  ? t('stats.purchasedToday') 
                   : statsView === 'overall' 
-                  ? 'Total Purchased Overall' 
-                  : 'Gift Cards Purchased',
+                  ? t('stats.totalPurchased') 
+                  : t('stats.giftCardsPurchased'),
                 description: statsView === 'today'
                   ? 'Active orders completed in the last 24 hours with instant electronic code distribution'
                   : 'Cumulative gift cards purchased electronically since inception with instant delivery',
@@ -501,9 +503,9 @@ export const Home: React.FC = () => {
               badgeType="indigo"
               isLive={true}
               timeframeBreakdown={statsView === 'comparison' ? {
-                overallLabel: 'Total Purchased',
+                overallLabel: t('stats.totalPurchased'),
                 overallValue: `${giftCardsPurchased.toLocaleString()}+`,
-                todayLabel: 'Purchased Today',
+                todayLabel: t('stats.purchasedToday'),
                 todayValue: `+${todayCardsPurchased}`,
               } : undefined}
             />
@@ -516,10 +518,10 @@ export const Home: React.FC = () => {
                   ? `${todayCardsVerified.toLocaleString()}`
                   : `${giftCardsVerified.toLocaleString()}+`,
                 label: statsView === 'today'
-                  ? 'Cards Verified Today'
+                  ? t('stats.verifiedToday')
                   : statsView === 'overall'
-                  ? 'Total Verified Overall'
-                  : 'Gift Cards Verified',
+                  ? t('stats.totalVerified')
+                  : t('stats.giftCardsVerified'),
                 description: statsView === 'today'
                   ? 'Card cryptographic validations and balance checks performed within the past 24 hours'
                   : 'Cumulative digital codes authenticated across global merchant security protocols',
@@ -529,9 +531,9 @@ export const Home: React.FC = () => {
               badgeType="sage"
               isLive={true}
               timeframeBreakdown={statsView === 'comparison' ? {
-                overallLabel: 'All-Time Total',
+                overallLabel: t('stats.allTimeTotal'),
                 overallValue: `${giftCardsVerified.toLocaleString()}+`,
-                todayLabel: 'Verified Today',
+                todayLabel: t('stats.verifiedToday'),
                 todayValue: `+${todayCardsVerified}`,
               } : undefined}
             />
@@ -540,12 +542,12 @@ export const Home: React.FC = () => {
             <StatsCard
               stat={{
                 id: 'stat-brands',
-                value: '50+ Top Brands',
-                label: 'Authorized Issuers',
+                value: t('stats.topBrands'),
+                label: t('stats.authorizedIssuers'),
                 description: 'Direct relationships with premier gaming, entertainment & retail platforms',
                 iconName: 'Layers',
               }}
-              badge="Global catalog"
+              badge={t('stats.globalCatalog')}
               badgeType="indigo"
             />
 
@@ -553,12 +555,12 @@ export const Home: React.FC = () => {
             <StatsCard
               stat={{
                 id: 'stat-delivery',
-                value: '< 30 Seconds',
-                label: 'Instant Delivery',
+                value: t('stats.lessThan30s'),
+                label: t('hero.instantDelivery'),
                 description: 'High-speed automated distribution pipeline available 24/7/365',
                 iconName: 'Zap',
               }}
-              badge="Automated"
+              badge={t('stats.automated')}
               badgeType="amber"
             />
 
@@ -571,14 +573,14 @@ export const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <PromotionalBanner
             variant="full"
-            badgeText="🔥 HOT PROMOTION"
-            title="Claim Up To 15% Off Top Digital Cards"
-            description="Use coupon code VAULT15 at checkout to receive instant discounts on selected PlayStation, Apple, Steam, Xbox, and Amazon digital gift cards. All codes verified with 100% authenticity guarantee."
+            badgeText={`🔥 ${t('promo.badge')}`}
+            title={t('promo.title')}
+            description={t('promo.desc')}
             discountCode="VAULT15"
             discountPercentage={15}
-            ctaText="Shop Promo Catalog"
+            ctaText={t('promo.cta')}
             ctaLink="/gift-cards"
-            secondaryCtaText="Check Card Validity"
+            secondaryCtaText={t('promo.secondaryCta')}
             secondaryCtaLink="/validate"
             expiresInHours={12}
             dismissible={false}
@@ -593,19 +595,19 @@ export const Home: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 mb-1.5">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>Featured Digital Catalog</span>
+                <span>{t('catalog.featuredBadge')}</span>
               </div>
               <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Popular Gift Cards
+                {t('catalog.popularTitle')}
               </h2>
               <p className="mt-1 text-slate-600 dark:text-slate-300 text-xs sm:text-sm max-w-xl">
-                Choose a category or explore our most purchased digital cards with authentic claim guarantees.
+                {t('catalog.popularDesc')}
               </p>
             </div>
 
             <Link to="/gift-cards" className="shrink-0">
               <Button variant="outline" size="sm" rightIcon={<ChevronRight className="w-3.5 h-3.5" />}>
-                View All 50+ Cards
+                {t('catalog.viewAll')}
               </Button>
             </Link>
           </div>
@@ -642,7 +644,7 @@ export const Home: React.FC = () => {
           <div className="mt-6 sm:mt-8 text-center">
             <Link to="/gift-cards">
               <Button size="md" variant="primary" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                Explore Full Gift Card Catalog ({GIFT_CARDS.length} Available)
+                {t('catalog.exploreFull')} ({GIFT_CARDS.length})
               </Button>
             </Link>
           </div>
@@ -657,25 +659,25 @@ export const Home: React.FC = () => {
             <div className="space-y-1.5 text-center lg:text-left">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#86A98D]">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Card Authentication Suite</span>
+                <span>{t('callout.badge')}</span>
               </div>
               <h3 className="text-lg sm:text-xl md:text-2xl font-extrabold text-white">
-                Already have a gift card code? Check card status now.
+                {t('callout.title')}
               </h3>
               <p className="text-blue-100 dark:text-slate-300 text-xs sm:text-sm max-w-xl">
-                Check regional compatibility and claim protocol formats for all supported brands in seconds.
+                {t('callout.desc')}
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-2.5 shrink-0 w-full lg:w-auto">
               <Link to="/validate" className="w-full sm:w-auto">
                 <Button size="md" variant="primary" className="w-full sm:w-auto bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" leftIcon={<ShieldCheck className="w-4 h-4" />}>
-                  Check Card Status
+                  {t('card.checkCardStatus')}
                 </Button>
               </Link>
               <Link to="/how-it-works" className="w-full sm:w-auto">
                 <Button size="md" variant="outline" className="w-full sm:w-auto bg-transparent hover:bg-blue-800/50 text-white border-blue-300/40 font-bold">
-                  How It Works
+                  {t('nav.howItWorks')}
                 </Button>
               </Link>
             </div>
@@ -687,15 +689,22 @@ export const Home: React.FC = () => {
       <section className="py-8 sm:py-14 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            tag="Why AllCardStatus"
-            title="Everything you need for digital gifting"
-            subtitle="Engineered from the ground up for seamless gift card discovery, secure digital delivery, and effortless validation."
+            tag={t('features.tag')}
+            title={t('features.title')}
+            subtitle={t('features.subtitle')}
             align="center"
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {FEATURES.map((feature) => (
-              <FeatureCard key={feature.id} feature={feature} />
+              <FeatureCard
+                key={feature.id}
+                feature={{
+                  ...feature,
+                  title: translatePhrase(feature.title),
+                  description: translatePhrase(feature.description),
+                }}
+              />
             ))}
           </div>
         </div>
@@ -709,13 +718,13 @@ export const Home: React.FC = () => {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-10">
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-300 border border-blue-200 dark:border-blue-800 mb-2">
-              Simple 4-Step Process
+              {t('hiw.badge')}
             </span>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-white">
-              How AllCardStatus Works
+              {t('hiw.title')}
             </h2>
             <p className="mt-1.5 text-slate-600 dark:text-slate-400 text-xs sm:text-sm">
-              Get your digital gift card in your inbox in less than a minute.
+              {t('hiw.subtitle')}
             </p>
           </div>
 
@@ -723,23 +732,23 @@ export const Home: React.FC = () => {
             {[
               {
                 step: '01',
-                title: 'Choose a Card',
-                desc: 'Select from dozens of premier gaming, streaming, and retail brands.',
+                title: t('hiw.step1Title'),
+                desc: t('hiw.step1Desc'),
               },
               {
                 step: '02',
-                title: 'Enter Desired Amount',
-                desc: 'Enter any custom amount from $50 up to $10,000 in your local currency.',
+                title: t('hiw.step2Title'),
+                desc: t('hiw.step2Desc'),
               },
               {
                 step: '03',
-                title: 'Pay Securely',
-                desc: 'Fast, encrypted transaction with instant order receipt.',
+                title: t('hiw.step3Title'),
+                desc: t('hiw.step3Desc'),
               },
               {
                 step: '04',
-                title: 'Receive Your Card',
-                desc: 'Get your official digital code immediately via instant delivery.',
+                title: t('hiw.step4Title'),
+                desc: t('hiw.step4Desc'),
               },
             ].map((item, idx) => (
               <div
@@ -763,7 +772,7 @@ export const Home: React.FC = () => {
                 className="border-blue-300 dark:border-blue-800 text-[#2563EB] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950 font-bold"
                 rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
               >
-                Learn More About The Process
+                {t('hiw.learnMore')}
               </Button>
             </Link>
           </div>
@@ -775,20 +784,20 @@ export const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="max-w-3xl mx-auto">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight mb-2 text-white">
-              Ready to find the perfect gift card?
+              {t('cta.title')}
             </h2>
             <p className="text-blue-100 text-xs sm:text-sm mb-5 leading-relaxed">
-              Explore 50+ digital brands with instant electronic delivery and zero fees.
+              {t('cta.subtitle')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3">
               <Link to="/gift-cards" className="w-full sm:w-auto">
                 <Button size="md" variant="primary" className="w-full sm:w-auto bg-white hover:bg-slate-100 text-[#1E293B] font-extrabold shadow-md border border-slate-200">
-                  Browse Marketplace
+                  {t('cta.browseMarketplace')}
                 </Button>
               </Link>
               <Link to="/validate" className="w-full sm:w-auto">
                 <Button size="md" variant="outline" className="w-full sm:w-auto bg-[#1D4ED8] hover:bg-blue-700 text-white border-blue-300/40 font-bold">
-                  Check Card Validity
+                  {t('cta.checkValidity')}
                 </Button>
               </Link>
             </div>

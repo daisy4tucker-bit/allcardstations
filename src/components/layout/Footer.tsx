@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, ShieldCheck, Zap, Globe, Send, CheckCircle2, AlertCircle, Headphones, Star } from 'lucide-react';
+import { CreditCard, ShieldCheck, Zap, Send, CheckCircle2, AlertCircle, Headphones, Star } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { openTawkChat } from '../common/TawkToChat';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const Footer: React.FC = () => {
-  const currentYear = 2026;
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -45,14 +47,14 @@ export const Footer: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="text-[10px] font-extrabold text-[#2563EB] dark:text-blue-400 uppercase tracking-widest leading-none">
-                    Digital Marketplace
+                    {t('brand.subtitle')}
                   </span>
                 </div>
               </div>
             </Link>
 
             <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm leading-relaxed">
-              AllCardStatus is a platform where you can buy, send, and check your gift card status or balance for Apple, Steam, Amazon, PlayStation, Xbox, and top global brands with instant email delivery and secure checkout.
+              {t('footer.desc')}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -63,33 +65,33 @@ export const Footer: React.FC = () => {
                 className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs hover:border-[#00B67A] dark:hover:border-[#00B67A] transition-colors group cursor-pointer"
               >
                 <Star className="w-4 h-4 text-[#00B67A] fill-[#00B67A]" />
-                <span className="font-semibold text-slate-700 dark:text-slate-300 group-hover:text-[#00B67A]">Trustpilot Verified</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300 group-hover:text-[#00B67A]">{t('footer.trustpilot')}</span>
               </a>
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs">
                 <ShieldCheck className="w-4 h-4 text-[#86A98D]" />
-                <span>SSL Encrypted</span>
+                <span>{t('footer.sslEncrypted')}</span>
               </div>
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs">
                 <Zap className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
-                <span>Instant eDelivery</span>
+                <span>{t('hero.instantEdelivery')}</span>
               </div>
             </div>
 
             {/* Newsletter Subscription Box */}
             <div className="pt-4 max-w-md">
               <h5 className="text-xs font-bold uppercase tracking-wider text-[#1E293B] dark:text-white mb-2">
-                Subscribe to Flash Deals & Discounts
+                {t('footer.subscribeTitle')}
               </h5>
               <form onSubmit={handleSubscribe} className="flex gap-2">
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address..."
+                  placeholder={t('footer.emailPlaceholder')}
                   className="bg-white dark:bg-slate-900 text-sm text-[#1E293B] dark:text-white placeholder-slate-400 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB] shadow-xs flex-1"
                 />
                 <Button type="submit" variant="primary" size="sm" className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold px-4">
-                  Join
+                  {t('footer.join')}
                 </Button>
               </form>
               {status === 'success' && (
@@ -110,32 +112,32 @@ export const Footer: React.FC = () => {
           {/* Marketplace Column */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E293B] dark:text-white mb-4">
-              Marketplace
+              {t('footer.marketplace')}
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link to="/gift-cards" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Browse All Cards
+                  {t('footer.browseAllCards')}
                 </Link>
               </li>
               <li>
                 <Link to="/gift-cards?category=Gaming" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Gaming Gift Cards
+                  {t('footer.gamingCards')}
                 </Link>
               </li>
               <li>
                 <Link to="/gift-cards?category=Shopping" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Shopping & Retail
+                  {t('footer.shoppingRetail')}
                 </Link>
               </li>
               <li>
                 <Link to="/gift-cards?category=Entertainment" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Streaming & Entertainment
+                  {t('footer.streamingEnt')}
                 </Link>
               </li>
               <li>
                 <Link to="/validate" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Check Card Status
+                  {t('nav.checkStatus')}
                 </Link>
               </li>
             </ul>
@@ -144,22 +146,22 @@ export const Footer: React.FC = () => {
           {/* Company & Platform */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E293B] dark:text-white mb-4">
-              Company
+              {t('footer.company')}
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link to="/about" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  About Us
+                  {t('footer.aboutUs')}
                 </Link>
               </li>
               <li>
                 <Link to="/how-it-works" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  How It Works
+                  {t('footer.howItWorks')}
                 </Link>
               </li>
               <li>
                 <Link to="/faq" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Frequently Asked
+                  {t('footer.frequentlyAsked')}
                 </Link>
               </li>
               <li>
@@ -168,17 +170,17 @@ export const Footer: React.FC = () => {
                   className="text-[#2563EB] dark:text-blue-400 hover:text-[#1D4ED8] dark:hover:text-blue-300 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer text-left"
                 >
                   <Headphones className="w-3.5 h-3.5 animate-pulse" />
-                  <span>24/7 Live Chat (Tawk.to)</span>
+                  <span>{t('footer.liveChat')}</span>
                 </button>
               </li>
               <li>
                 <Link to="/contact" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Contact Support
+                  {t('footer.contactSupport')}
                 </Link>
               </li>
               <li>
                 <Link to="/sitemap" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Sitemap Directory
+                  {t('footer.sitemapDir')}
                 </Link>
               </li>
             </ul>
@@ -187,32 +189,32 @@ export const Footer: React.FC = () => {
           {/* Legal & Trust */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E293B] dark:text-white mb-4">
-              Legal & Trust
+              {t('footer.legalTrust')}
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link to="/legal" className="text-[#1E293B] dark:text-white font-semibold hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors flex items-center gap-1.5">
-                  <span>Legal & Compliance Hub</span>
+                  <span>{t('footer.legalHub')}</span>
                 </Link>
               </li>
               <li>
                 <Link to="/legal?tab=privacy" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Privacy Policy (GDPR)
+                  {t('footer.privacyGdpr')}
                 </Link>
               </li>
               <li>
                 <Link to="/legal?tab=terms" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Terms of Service
+                  {t('footer.termsService')}
                 </Link>
               </li>
               <li>
                 <Link to="/legal?tab=security" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  Security & Encryption
+                  {t('footer.securityEnc')}
                 </Link>
               </li>
               <li>
                 <Link to="/legal?tab=compliance" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
-                  AML & Anti-Fraud
+                  {t('footer.amlFraud')}
                 </Link>
               </li>
             </ul>
@@ -229,15 +231,12 @@ export const Footer: React.FC = () => {
           </p>
         </div>
 
-        {/* Bottom copyright & disclaimer */}
+        {/* Bottom copyright & language selector */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <p>© {currentYear} AllCardStatus. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <span className="text-slate-500 dark:text-slate-400 font-medium">Enterprise Digital Gift-Card Marketplace</span>
-            <div className="flex items-center gap-1">
-              <Globe className="w-3.5 h-3.5" />
-              <span>English (USD)</span>
-            </div>
+          <p>{t('footer.rights')}</p>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">{t('brand.enterprise')}</span>
+            <LanguageSwitcher variant="footer" id="footer-language-switcher" />
           </div>
         </div>
       </div>

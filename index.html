@@ -135,23 +135,52 @@
     <script type="text/javascript">
       var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
       window.__tawkUserClicked = false;
+      window.__tawkLoaded = false;
 
-      // Keep widget initially minimized to bubble
+      // Keep widget completely hidden (no proactive popups or greeting cards) until green icon is clicked
       Tawk_API.onLoad = function() {
-        if (typeof Tawk_API.minimize === 'function') {
-          Tawk_API.minimize();
+        window.__tawkLoaded = true;
+        if (!window.__tawkUserClicked) {
+          if (typeof Tawk_API.minimize === 'function') {
+            Tawk_API.minimize();
+          }
+          if (typeof Tawk_API.hideWidget === 'function') {
+            Tawk_API.hideWidget();
+          }
         }
       };
 
-      // Suppress automated proactive popups unless user clicked
+      // Suppress automated proactive popups unless user explicitly clicked the green chat icon
       Tawk_API.onChatMaximized = function() {
-        if (!window.__tawkUserClicked && typeof Tawk_API.minimize === 'function') {
-          Tawk_API.minimize();
+        if (!window.__tawkUserClicked) {
+          if (typeof Tawk_API.minimize === 'function') {
+            Tawk_API.minimize();
+          }
+          if (typeof Tawk_API.hideWidget === 'function') {
+            Tawk_API.hideWidget();
+          }
         }
       };
 
       Tawk_API.onChatMinimized = function() {
         window.__tawkUserClicked = false;
+        if (typeof Tawk_API.hideWidget === 'function') {
+          Tawk_API.hideWidget();
+        }
+      };
+
+      Tawk_API.onChatMessageSystem = function() {
+        if (!window.__tawkUserClicked) {
+          if (typeof Tawk_API.minimize === 'function') Tawk_API.minimize();
+          if (typeof Tawk_API.hideWidget === 'function') Tawk_API.hideWidget();
+        }
+      };
+
+      Tawk_API.onChatMessageAgent = function() {
+        if (!window.__tawkUserClicked) {
+          if (typeof Tawk_API.minimize === 'function') Tawk_API.minimize();
+          if (typeof Tawk_API.hideWidget === 'function') Tawk_API.hideWidget();
+        }
       };
 
       (function(){
