@@ -1,9 +1,11 @@
 import 'dotenv/config';
+import fs from 'fs';
 import path from 'path';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
 import { PrismaClient } from '@prisma/client';
 
-const defaultDbPath = `file:${path.resolve(process.cwd(), 'dev.db')}`;
+const sourceDbPath = path.resolve(process.cwd(), 'dev.db');
+const defaultDbPath = `file:${sourceDbPath}`;
 
 let dbUrl = process.env.DATABASE_URL;
 let authToken = process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN;
@@ -17,9 +19,21 @@ if (
   (dbUrl.startsWith('libsql:') && !authToken) ||
   (dbUrl.startsWith('http') && !authToken)
 ) {
-  dbUrl = defaultDbPath;
+  if (process.env.VERCEL === '1') {
+    const tmpDbPath = '/tmp/dev.db';
+    try {
+      if (!fs.existsSync(tmpDbPath) && fs.existsSync(sourceDbPath)) {
+        fs.copyFileSync(sourceDbPath, tmpDbPath);
+      }
+      dbUrl = `file:${tmpDbPath}`;
+    } catch {
+      dbUrl = defaultDbPath;
+    }
+  } else {
+    dbUrl = defaultDbPath;
+    process.env.DATABASE_URL = 'file:./dev.db';
+  }
   authToken = undefined;
-  process.env.DATABASE_URL = 'file:./dev.db';
 }
 
 const adapter = new PrismaLibSql({

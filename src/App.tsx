@@ -14,6 +14,7 @@ import { Footer } from './components/layout/Footer';
 import { ScrollToTop } from './components/utils/ScrollToTop';
 import { TawkToChat } from './components/common/TawkToChat';
 import { TranslationBanner } from './components/common/TranslationBanner';
+import { SecretAdminLoginModal } from './components/common/SecretAdminLoginModal';
 
 // Pages
 import { Home } from './pages/Home';
@@ -78,6 +79,7 @@ export default function App() {
                 </Routes>
               </div>
               <Footer />
+              <SecretAdminLoginModal />
               <TawkToChat />
             </div>
             </BrowserRouter>

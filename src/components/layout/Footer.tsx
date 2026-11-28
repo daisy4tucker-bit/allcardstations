@@ -5,9 +5,11 @@ import { Button } from '../ui/Button';
 import { openTawkChat } from '../common/TawkToChat';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
+import { useSecretAdminTap } from '../common/SecretAdminLoginModal';
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
+  const handleSecretAdminTap = useSecretAdminTap(5, 2500);
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -233,7 +235,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom copyright & language selector */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <p>{t('footer.rights')}</p>
+          <p onClick={handleSecretAdminTap} className="select-none">{t('footer.rights')}</p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <span className="text-slate-500 dark:text-slate-400 font-medium">{t('brand.enterprise')}</span>
             <LanguageSwitcher variant="footer" id="footer-language-switcher" />

@@ -31,10 +31,12 @@ import { GIFT_CARDS } from '../data/brands';
 import { FEATURES } from '../data/features';
 import { CategoryType } from '../types/giftCard';
 import { useLanguage } from '../context/LanguageContext';
+import { useSecretAdminTap } from '../components/common/SecretAdminLoginModal';
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
   const { t, translatePhrase } = useLanguage();
+  const handleSecretAdminTap = useSecretAdminTap(5, 2500);
 
   // Dynamic live random numbers for Gift Cards Purchased and Verified (All-Time vs Today)
   const [giftCardsPurchased, setGiftCardsPurchased] = useState<number>(() => {
@@ -204,7 +206,10 @@ export const Home: React.FC = () => {
 
           {/* Main Hero Header with Distinct Visual Hierarchy */}
           <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/60">
+            <div
+              onClick={handleSecretAdminTap}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/60 select-none"
+            >
               <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span>{t('hero.badge')}</span>
             </div>
