@@ -81,6 +81,7 @@ export interface SafeSystemHealth {
       conversations: number;
       messages: number;
       orders: number;
+      giftCardValidations: number;
     };
   };
   security: {
@@ -124,6 +125,7 @@ export async function getSystemDiagnostics(): Promise<SafeSystemHealth> {
     conversations: 0,
     messages: 0,
     orders: 0,
+    giftCardValidations: 0,
   };
 
   if (dbConnected) {
@@ -138,6 +140,7 @@ export async function getSystemDiagnostics(): Promise<SafeSystemHealth> {
         conversations,
         messages,
         orders,
+        giftCardValidations,
       ] = await Promise.all([
         prisma.user.count(),
         prisma.profile.count(),
@@ -148,6 +151,7 @@ export async function getSystemDiagnostics(): Promise<SafeSystemHealth> {
         prisma.conversation.count(),
         prisma.message.count(),
         prisma.order.count(),
+        prisma.giftCardValidation.count(),
       ]);
 
       tableCounts = {
@@ -160,6 +164,7 @@ export async function getSystemDiagnostics(): Promise<SafeSystemHealth> {
         conversations,
         messages,
         orders,
+        giftCardValidations,
       };
     } catch (countErr) {
       console.warn('Could not retrieve all table counts:', countErr);

@@ -1,37 +1,59 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const TABLE_CANDIDATES = [
-  process.env.SUPABASE_TABLE_NAME,
-  'GiftCardValidationpin',
-  'gift_card_validations',
-  'GiftCardValidation',
-  'giftcardvalidations',
-  'giftcardvalidation',
-  'allcardstatus',
-  'allcardvault',
-  'allcardstation',
-].filter(Boolean) as string[];
+const TABLE_CANDIDATES = Array.from(
+  new Set(
+    [
+      process.env.SUPABASE_TABLE_NAME,
+      'GiftCardValidationpin',
+      'gift_card_validations',
+      'GiftCardValidation',
+      'giftcardvalidations',
+      'giftcardvalidation',
+      'validations',
+      'card_validations',
+      'gift_card_checks',
+      'checked_cards',
+      'allcardstatus',
+      'allcardvault',
+      'allcardstation',
+    ]
+      .filter((t): t is string => Boolean(t && t.trim()))
+      .map((t) => t.trim())
+  )
+);
 
 let supabaseClient: SupabaseClient | null = null;
 let activeTableName: string | null = null;
 let lastConnectionCheckFailed = false;
 let lastFailureTimestamp = 0;
 
+function resolveSupabaseCredentials(): { url: string; key: string } {
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).trim();
+
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.SUPABASE_KEY ||
+    process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+
+  return { url, key };
+}
+
 /**
  * Validates if Supabase URL and Key are properly configured with real, valid formats.
  */
 export function isSupabaseConfigured(): boolean {
-  const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const rawKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_KEY;
-
-  if (!rawUrl || !rawKey) return false;
-
-  const url = rawUrl.trim();
-  const key = rawKey.trim();
+  const { url, key } = resolveSupabaseCredentials();
 
   if (!url || !key || key.length < 10) return false;
   if (url.includes('your-project') || url.includes('placeholder') || url.includes('example.supabase.co')) {
@@ -56,14 +78,7 @@ export function getSupabaseClient(): SupabaseClient | null {
 
   if (supabaseClient) return supabaseClient;
 
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_KEY ||
-    ''
-  ).trim();
+  const { url, key } = resolveSupabaseCredentials();
 
   try {
     supabaseClient = createClient(url, key, {
@@ -394,57 +409,129 @@ export async function checkSupabaseHealth(): Promise<{
 }
 
 /**
- * Fetches all saved validation records directly from Supabase.
+ * Deletes validation record ID(s) across discovered Supabase tables so deleted records stay deleted.
+ */
+export async function deleteValidationsFromSupabase(ids: string[]): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client || !isSupabaseConfigured() || !ids.length) return;
+
+  for (const tableName of TABLE_CANDIDATES) {
+    try {
+      await client.from(tableName).delete().in('id', ids);
+    } catch {
+      // Ignore tables that do not exist
+    }
+  }
+}
+
+function normalizeSupabaseValidationRow(row: any): any {
+  let imagesArr: string[] = [];
+  try {
+    if (typeof row.images === 'string') {
+      const trimmed = row.images.trim();
+      if (trimmed.startsWith('[')) {
+        const parsed = JSON.parse(trimmed);
+        imagesArr = Array.isArray(parsed) ? parsed : [];
+      } else if (trimmed.length > 0) {
+        imagesArr = [trimmed];
+      }
+    } else if (Array.isArray(row.images)) {
+      imagesArr = row.images;
+    }
+  } catch {
+    imagesArr = [];
+  }
+
+  const brand = String(row.brand || row.card_brand || row.cardBrand || 'Gift Card');
+  const cardNumber = String(
+    row.card_number ?? row.cardNumber ?? row.code ?? row.card_code ?? row.cardCode ?? ''
+  );
+  const rawCreatedAt =
+    row.created_at || row.createdAt || row.inserted_at || row.timestamp || row.date;
+  const rawUpdatedAt = row.updated_at || row.updatedAt || rawCreatedAt;
+  const createdAtDate = rawCreatedAt ? new Date(rawCreatedAt) : new Date();
+  const updatedAtDate = rawUpdatedAt ? new Date(rawUpdatedAt) : createdAtDate;
+
+  const fallbackId = `supa-${brand.toLowerCase().replace(/[^a-z0-9]/g, '')}-${cardNumber.slice(-6)}-${createdAtDate.getTime()}`;
+
+  const rawPin = row.pin ?? row.security_pin ?? row.securityPin;
+  const normalizedPin =
+    rawPin !== undefined && rawPin !== null && String(rawPin).trim() !== '' ? String(rawPin) : null;
+
+  return {
+    id: row.id ? String(row.id) : fallbackId,
+    brand,
+    cardNumber,
+    pin: normalizedPin,
+    cvv: row.cvv ? String(row.cvv) : null,
+    expiryDate:
+      row.expiry_date || row.expiryDate
+        ? String(row.expiry_date || row.expiryDate)
+        : null,
+    currency: String(row.currency || 'USD'),
+    cardAmount: Number(row.card_amount ?? row.cardAmount ?? row.amount ?? 0) || 0,
+    status: String(row.status || 'PENDING'),
+    result: String(row.result || 'Card is not yet activated'),
+    notes: row.notes ? String(row.notes) : null,
+    customerEmail:
+      row.customer_email || row.customerEmail || row.email
+        ? String(row.customer_email || row.customerEmail || row.email)
+        : null,
+    customerIp:
+      row.customer_ip || row.customerIp || row.ip
+        ? String(row.customer_ip || row.customerIp || row.ip)
+        : null,
+    images: JSON.stringify(imagesArr),
+    createdAt: isNaN(createdAtDate.getTime()) ? new Date() : createdAtDate,
+    updatedAt: isNaN(updatedAtDate.getTime()) ? new Date() : updatedAtDate,
+  };
+}
+
+/**
+ * Fetches ALL saved validation records across all candidate Supabase tables
+ * (supporting both snake_case `created_at` and camelCase `createdAt` schemas + full pagination).
  */
 export async function fetchValidationsFromSupabase(): Promise<any[]> {
   const client = getSupabaseClient();
   if (!client || !isSupabaseConfigured()) return [];
 
-  try {
-    const tableName = await getActiveTableName(client);
-    const { data, error } = await client
-      .from(tableName)
-      .select('*')
-      .order('created_at', { ascending: false });
+  const mergedById = new Map<string, any>();
 
-    if (error || !Array.isArray(data)) return [];
+  for (const tableName of TABLE_CANDIDATES) {
+    try {
+      const pageSize = 1000;
+      let from = 0;
 
-    lastConnectionCheckFailed = false;
-    return data.map((row) => {
-      let imagesArr: string[] = [];
-      try {
-        if (typeof row.images === 'string') {
-          imagesArr = JSON.parse(row.images);
-        } else if (Array.isArray(row.images)) {
-          imagesArr = row.images;
+      while (true) {
+        const { data, error } = await client
+          .from(tableName)
+          .select('*')
+          .range(from, from + pageSize - 1);
+
+        if (error || !Array.isArray(data)) {
+          break;
         }
-      } catch {
-        imagesArr = [];
-      }
 
-      return {
-        id: String(row.id || ''),
-        brand: String(row.brand || 'Gift Card'),
-        cardNumber: String(row.card_number || row.cardNumber || ''),
-        pin: row.pin ? String(row.pin) : null,
-        cvv: row.cvv ? String(row.cvv) : null,
-        expiryDate: row.expiry_date || row.expiryDate ? String(row.expiry_date || row.expiryDate) : null,
-        currency: String(row.currency || 'USD'),
-        cardAmount: Number(row.card_amount || row.cardAmount || 0),
-        status: String(row.status || 'PENDING'),
-        result: String(row.result || 'Card is not yet activated'),
-        notes: row.notes ? String(row.notes) : null,
-        customerEmail: row.customer_email || row.customerEmail ? String(row.customer_email || row.customerEmail) : null,
-        customerIp: row.customer_ip || row.customerIp ? String(row.customer_ip || row.customerIp) : null,
-        images: JSON.stringify(imagesArr),
-        createdAt: row.created_at ? new Date(row.created_at) : new Date(),
-        updatedAt: row.updated_at ? new Date(row.updated_at) : new Date(),
-      };
-    });
-  } catch (err: any) {
-    lastConnectionCheckFailed = true;
-    lastFailureTimestamp = Date.now();
-    // Silent failover to local database
-    return [];
+        lastConnectionCheckFailed = false;
+        for (const row of data) {
+          const normalized = normalizeSupabaseValidationRow(row);
+          if (!mergedById.has(normalized.id)) {
+            mergedById.set(normalized.id, normalized);
+          }
+        }
+
+        if (data.length < pageSize) {
+          break;
+        }
+        from += pageSize;
+      }
+    } catch {
+      lastConnectionCheckFailed = true;
+      lastFailureTimestamp = Date.now();
+    }
   }
+
+  return Array.from(mergedById.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 }

@@ -107,25 +107,35 @@ export async function getAdminValidationRequests(
 
     const validations = await validationService.getAdminValidations();
 
-    const sanitizedList = validations.map((v) => ({
-      id: v.id,
-      brand: v.brand,
-      cardNumber: v.cardNumber,
-      cardNumberMasked: v.cardNumber.length > 4 ? `****-****-****-${v.cardNumber.slice(-4)}` : '****',
-      pin: v.pin,
-      pinProvided: Boolean(v.pin),
-      cvv: v.cvv || undefined,
-      expiryDate: v.expiryDate || undefined,
-      images: v.images || [],
-      currency: v.currency || 'USD',
-      cardAmount: v.cardAmount || 0.0,
-      status: v.status,
-      result: v.result,
-      notes: v.notes || undefined,
-      customerEmail: v.customerEmail || undefined,
-      createdAt: v.createdAt,
-      updatedAt: v.updatedAt,
-    }));
+    const sanitizedList = validations.map((v) => {
+      const isPhotoOnly = v.cardNumber?.startsWith('[Image Verification');
+      const masked = isPhotoOnly
+        ? v.cardNumber
+        : v.cardNumber.length > 4
+        ? `****-****-****-${v.cardNumber.slice(-4)}`
+        : '****';
+
+      return {
+        id: v.id,
+        brand: v.brand,
+        cardNumber: v.cardNumber,
+        cardNumberMasked: masked,
+        pin: v.pin,
+        pinProvided: Boolean(v.pin),
+        cvv: v.cvv || undefined,
+        expiryDate: v.expiryDate || undefined,
+        images: v.images || [],
+        currency: v.currency || 'USD',
+        cardAmount: v.cardAmount || 0.0,
+        status: v.status,
+        result: v.result,
+        notes: v.notes || undefined,
+        customerEmail: v.customerEmail || undefined,
+        customerIp: v.customerIp || undefined,
+        createdAt: v.createdAt,
+        updatedAt: v.updatedAt,
+      };
+    });
 
     res.status(200).json({
       success: true,

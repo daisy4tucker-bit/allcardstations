@@ -649,6 +649,7 @@ export const AdminSystemTest: React.FC = () => {
                 { name: 'Conversation', label: 'Support Threads', count: diagnostics.database.tables.conversations },
                 { name: 'Message', label: 'Chat Messages', count: diagnostics.database.tables.messages },
                 { name: 'Order', label: 'Orders (Crypto)', count: diagnostics.database.tables.orders },
+                { name: 'GiftCardValidation', label: 'Checked Cards', count: browserData?.validations?.length ?? diagnostics.database.tables.giftCardValidations ?? 0 },
               ].map((tbl) => (
                 <div
                   key={tbl.name}

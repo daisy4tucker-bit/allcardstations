@@ -157,7 +157,8 @@ export const GiftCardValidationTableEditor: React.FC<GiftCardValidationTableEdit
         );
         setIsSupabaseModalOpen(true);
       } else if (isSuccess) {
-        showFeedback(message || `Successfully synced ${syncedCount} records to Supabase!`);
+        showFeedback(message || `Successfully synced ${syncedCount} records with Supabase!`);
+        onRefresh();
         // Refresh health status
         getSupabaseSyncStatus().then((s) => {
           if (s && typeof s.configured === 'boolean') setSupabaseStatus(s);
@@ -608,7 +609,7 @@ END $$;`;
             <button
               type="button"
               onClick={handleSyncToSupabase}
-              disabled={isSyncingToSupabase || filteredValidations.length === 0}
+              disabled={isSyncingToSupabase}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
                 supabaseStatus.configured && supabaseStatus.tableReady
                   ? 'border-[#86A98D]/40 bg-[#86A98D]/10 hover:bg-[#86A98D]/20 text-[#86A98D]'

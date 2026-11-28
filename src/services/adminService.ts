@@ -55,6 +55,7 @@ export interface SafeSystemHealth {
       conversations: number;
       messages: number;
       orders: number;
+      giftCardValidations?: number;
     };
   };
   security: {

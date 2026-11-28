@@ -3,6 +3,7 @@ import {
   pushValidationToSupabase,
   bulkSyncValidationsToSupabase,
   fetchValidationsFromSupabase,
+  deleteValidationsFromSupabase,
   isSupabaseConfigured,
   checkSupabaseHealth,
 } from './supabaseService.js';
@@ -40,6 +41,21 @@ export interface UpdateValidationInput {
   customerEmail?: string | null;
 }
 
+function parseImagesField(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((img): img is string => typeof img === 'string' && img.trim().length > 0);
+  }
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export async function createValidationRequest(input: CreateValidationInput) {
   const imagesClean = Array.isArray(input.images)
     ? input.images.filter((img) => typeof img === 'string' && img.trim().length > 0).slice(0, 3)
@@ -65,7 +81,7 @@ export async function createValidationRequest(input: CreateValidationInput) {
 
   const formatted = {
     ...validation,
-    images: JSON.parse((validation.images as string) || '[]') as string[],
+    images: parseImagesField(validation.images),
   };
 
   // Push automatically to Supabase in real-time (graceful fallback if not configured or offline)
@@ -87,21 +103,34 @@ export async function createValidationRequest(input: CreateValidationInput) {
 }
 
 export async function getAdminValidations() {
-  let validations = await prisma.giftCardValidation.findMany({
+  const localValidations = await prisma.giftCardValidation.findMany({
     orderBy: { createdAt: 'desc' },
   });
 
-  // If local SQLite DB has fewer items or was reset on Render restart, sync from Supabase
+  const mergedById = new Map<string, any>();
+  for (const v of localValidations) {
+    mergedById.set(v.id, {
+      ...v,
+      images: parseImagesField(v.images),
+    });
+  }
+
+  // Always pull & merge historical checked cards from Supabase across all candidate tables
   if (isSupabaseConfigured()) {
     try {
       const supabaseRecords = await fetchValidationsFromSupabase();
       if (supabaseRecords.length > 0) {
-        const localIds = new Set(validations.map((v) => v.id));
-        const missingInLocal = supabaseRecords.filter((s) => !localIds.has(s.id));
+        const missingInLocal = supabaseRecords.filter((s) => !mergedById.has(s.id));
 
         if (missingInLocal.length > 0) {
-          console.log(`[Supabase Restore] Restoring ${missingInLocal.length} validation records into local DB...`);
+          console.log(`[Supabase Restore] Merging ${missingInLocal.length} historical validation records into Admin backend...`);
           for (const rec of missingInLocal) {
+            mergedById.set(rec.id, {
+              ...rec,
+              images: parseImagesField(rec.images),
+            });
+
+            // Persist into local SQLite DB so edits/deletes also work locally
             await prisma.giftCardValidation.upsert({
               where: { id: rec.id },
               create: {
@@ -113,23 +142,20 @@ export async function getAdminValidations() {
                 expiryDate: rec.expiryDate,
                 currency: rec.currency,
                 cardAmount: rec.cardAmount,
-                status: rec.status as any,
+                status: (['PENDING', 'PROCESSING', 'VERIFIED', 'INVALID', 'ERROR'].includes(String(rec.status).toUpperCase())
+                  ? String(rec.status).toUpperCase()
+                  : 'PENDING') as any,
                 result: rec.result,
                 notes: rec.notes,
                 customerEmail: rec.customerEmail,
                 customerIp: rec.customerIp,
-                images: rec.images,
+                images: typeof rec.images === 'string' ? rec.images : JSON.stringify(rec.images || []),
                 createdAt: rec.createdAt,
                 updatedAt: rec.updatedAt,
               },
               update: {},
             }).catch(() => {});
           }
-
-          // Re-fetch sorted list after restoration
-          validations = await prisma.giftCardValidation.findMany({
-            orderBy: { createdAt: 'desc' },
-          });
         }
       }
     } catch (err) {
@@ -137,21 +163,34 @@ export async function getAdminValidations() {
     }
   }
 
-  return validations.map((v) => ({
-    ...v,
-    images: JSON.parse((v.images as string) || '[]') as string[],
-  }));
+  return Array.from(mergedById.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 }
 
 export async function getValidationById(id: string) {
   const validation = await prisma.giftCardValidation.findUnique({
     where: { id },
   });
-  if (!validation) return null;
-  return {
-    ...validation,
-    images: JSON.parse((validation.images as string) || '[]') as string[],
-  };
+  if (validation) {
+    return {
+      ...validation,
+      images: parseImagesField(validation.images),
+    };
+  }
+
+  if (isSupabaseConfigured()) {
+    const remote = await fetchValidationsFromSupabase();
+    const match = remote.find((r) => r.id === id);
+    if (match) {
+      return {
+        ...match,
+        images: parseImagesField(match.images),
+      };
+    }
+  }
+
+  return null;
 }
 
 export async function updateValidation(id: string, input: UpdateValidationInput) {
@@ -171,14 +210,41 @@ export async function updateValidation(id: string, input: UpdateValidationInput)
     data.images = JSON.stringify(input.images.filter((img) => typeof img === 'string' && img.trim().length > 0).slice(0, 3));
   }
 
-  const updated = await prisma.giftCardValidation.update({
-    where: { id },
-    data,
-  });
+  let updated;
+  try {
+    updated = await prisma.giftCardValidation.update({
+      where: { id },
+      data,
+    });
+  } catch {
+    const existing = await getValidationById(id);
+    if (!existing) throw new Error('Validation record not found.');
+    updated = await prisma.giftCardValidation.upsert({
+      where: { id },
+      create: {
+        id,
+        brand: data.brand ?? existing.brand,
+        cardNumber: data.cardNumber ?? existing.cardNumber,
+        pin: data.pin !== undefined ? data.pin : existing.pin,
+        cvv: data.cvv !== undefined ? data.cvv : existing.cvv,
+        expiryDate: data.expiryDate !== undefined ? data.expiryDate : existing.expiryDate,
+        currency: data.currency ?? existing.currency ?? 'USD',
+        cardAmount: data.cardAmount ?? existing.cardAmount ?? 0,
+        status: data.status ?? existing.status ?? 'PENDING',
+        result: data.result !== undefined ? data.result : existing.result,
+        notes: data.notes !== undefined ? data.notes : existing.notes,
+        customerEmail: data.customerEmail !== undefined ? data.customerEmail : existing.customerEmail,
+        customerIp: existing.customerIp ?? null,
+        images: data.images ?? JSON.stringify(existing.images || []),
+        createdAt: existing.createdAt ? new Date(existing.createdAt) : new Date(),
+      },
+      update: data,
+    });
+  }
 
   const formatted = {
     ...updated,
-    images: JSON.parse((updated.images as string) || '[]') as string[],
+    images: parseImagesField(updated.images),
   };
 
   // Push automatically to Supabase
@@ -192,7 +258,8 @@ export async function updateValidation(id: string, input: UpdateValidationInput)
 export async function deleteValidation(id: string) {
   const deleted = await prisma.giftCardValidation.delete({
     where: { id },
-  });
+  }).catch(() => ({ id }));
+  deleteValidationsFromSupabase([id]).catch(() => {});
   return deleted;
 }
 
@@ -202,21 +269,25 @@ export async function deleteMultipleValidations(ids: string[]) {
       id: { in: ids },
     },
   });
+  deleteValidationsFromSupabase(ids).catch(() => {});
   return result;
 }
 
 export async function clearAllValidations() {
+  const all = await getAdminValidations();
+  const ids = all.map((v) => v.id);
   const result = await prisma.giftCardValidation.deleteMany({});
+  if (ids.length > 0) {
+    deleteValidationsFromSupabase(ids).catch(() => {});
+  }
   return result;
 }
 
 export async function syncAllValidationsToCloud() {
-  const validations = await prisma.giftCardValidation.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
-  const formatted = validations.map((v) => ({
+  const merged = await getAdminValidations();
+  const formatted = merged.map((v) => ({
     ...v,
-    images: JSON.parse((v.images as string) || '[]') as string[],
+    images: parseImagesField(v.images),
   }));
 
   return await bulkSyncValidationsToSupabase(formatted);
