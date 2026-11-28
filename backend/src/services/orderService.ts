@@ -40,7 +40,11 @@ export interface OrderRecord {
   updatedAt: Date | string;
 }
 
-const ORDERS_FILE_PATH = path.join(process.cwd(), 'backend', 'data', 'orders.json');
+const SOURCE_ORDERS_FILE_PATH = path.join(process.cwd(), 'backend', 'data', 'orders.json');
+const ORDERS_FILE_PATH =
+  process.env.VERCEL === '1'
+    ? '/tmp/orders.json'
+    : SOURCE_ORDERS_FILE_PATH;
 
 function ensureDataDir(): void {
   const dir = path.dirname(ORDERS_FILE_PATH);
@@ -52,6 +56,9 @@ function ensureDataDir(): void {
 function loadOrdersFromFile(): OrderRecord[] {
   try {
     ensureDataDir();
+    if (process.env.VERCEL === '1' && !fs.existsSync(ORDERS_FILE_PATH) && fs.existsSync(SOURCE_ORDERS_FILE_PATH)) {
+      fs.copyFileSync(SOURCE_ORDERS_FILE_PATH, ORDERS_FILE_PATH);
+    }
     if (fs.existsSync(ORDERS_FILE_PATH)) {
       const data = fs.readFileSync(ORDERS_FILE_PATH, 'utf-8');
       return JSON.parse(data);
@@ -214,7 +221,6 @@ export async function getAllOrders(): Promise<OrderRecord[]> {
         user: { select: { email: true, firstName: true, lastName: true } },
         giftCard: { select: { name: true, slug: true } },
       },
-      take: 100,
     });
 
     const formattedDbOrders: OrderRecord[] = dbOrders.map((o) => ({

@@ -78,7 +78,7 @@ router.get('/', optionalAuth, async (req: Request, res: Response) => {
 /**
  * Admin endpoint: Update payment status of an order (e.g. PAID, FAILED, CONFIRMING).
  */
-router.patch('/:id/status', optionalAuth, async (req: Request, res: Response) => {
+router.patch('/:id/status', authenticateUser, requireRole(Role.ADMIN), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { status } = req.body;

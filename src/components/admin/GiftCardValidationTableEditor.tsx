@@ -58,6 +58,7 @@ export const GiftCardValidationTableEditor: React.FC<GiftCardValidationTableEdit
   // Selected rows for bulk actions
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [unmaskedCards, setUnmaskedCards] = useState<Record<string, boolean>>({});
+  const [revealAllCodes, setRevealAllCodes] = useState(false);
 
   // Column Visibility state
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
@@ -68,6 +69,7 @@ export const GiftCardValidationTableEditor: React.FC<GiftCardValidationTableEdit
     expiry: true,
     amount: true,
     photos: true,
+    customer: true,
     status: true,
     result: true,
     notes: true,
@@ -693,6 +695,7 @@ END $$;`;
                     expiry: 'Expiration',
                     amount: 'Claimed Amount',
                     photos: 'Photos',
+                    customer: 'Customer Email / IP',
                     status: 'Status',
                     result: 'Result / Message',
                     notes: 'Admin Notes',
@@ -717,6 +720,21 @@ END $$;`;
                 </div>
               )}
             </div>
+
+            {/* Reveal All Codes Toggle */}
+            <button
+              type="button"
+              onClick={() => setRevealAllCodes((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                revealAllCodes
+                  ? 'border-blue-300 bg-blue-50 text-[#2563EB] dark:bg-blue-950/60 dark:border-blue-800 dark:text-blue-300'
+                  : 'border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }`}
+              title="Toggle full unmasked visibility for all card codes"
+            >
+              {revealAllCodes ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{revealAllCodes ? 'Mask Codes' : 'Reveal All Codes'}</span>
+            </button>
 
             {/* Export CSV */}
             <button
@@ -880,6 +898,7 @@ END $$;`;
                 {visibleColumns.expiry && <th className="py-3 px-3.5">Expiry</th>}
                 {visibleColumns.amount && <th className="py-3 px-3.5">Amount</th>}
                 {visibleColumns.photos && <th className="py-3 px-3.5">Photos</th>}
+                {visibleColumns.customer && <th className="py-3 px-3.5">Customer / IP</th>}
                 {visibleColumns.status && <th className="py-3 px-3.5">Status</th>}
                 {visibleColumns.result && <th className="py-3 px-3.5">Validation Result</th>}
                 {visibleColumns.notes && <th className="py-3 px-3.5">Admin Notes</th>}
@@ -890,7 +909,7 @@ END $$;`;
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredValidations.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-16 text-center">
+                  <td colSpan={14} className="py-16 text-center">
                     <div className="max-w-md mx-auto space-y-3 text-center">
                       <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 mx-auto flex items-center justify-center">
                         <ShieldCheck className="w-6 h-6" />
@@ -929,7 +948,7 @@ END $$;`;
               ) : (
                 filteredValidations.map((v) => {
                   const isSelected = selectedIds.includes(v.id);
-                  const isUnmasked = unmaskedCards[v.id];
+                  const isUnmasked = revealAllCodes || Boolean(unmaskedCards[v.id]);
                   const isPhotoOnly = v.cardNumber?.startsWith('[Image Verification');
 
                   return (
@@ -998,10 +1017,6 @@ END $$;`;
                           {v.pin ? (
                             <span className="font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded">
                               {v.pin}
-                            </span>
-                          ) : !isPhotoOnly && v.cardNumber ? (
-                            <span className="font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded">
-                              {v.cardNumber}
                             </span>
                           ) : (
                             <span className="text-slate-400 italic text-[11px]">—</span>
@@ -1073,6 +1088,20 @@ END $$;`;
                             </div>
                           ) : (
                             <span className="text-slate-400 italic text-[11px]">No photos</span>
+                          )}
+                        </td>
+                      )}
+
+                      {/* Customer Email & IP */}
+                      {visibleColumns.customer && (
+                        <td className="py-3 px-3.5 text-[11px]">
+                          <div className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[160px]" title={v.customerEmail || ''}>
+                            {v.customerEmail || <span className="text-slate-400 italic">Guest</span>}
+                          </div>
+                          {v.customerIp && (
+                            <div className="font-mono text-[10px] text-slate-400 truncate max-w-[140px]" title={v.customerIp}>
+                              IP: {v.customerIp}
+                            </div>
                           )}
                         </td>
                       )}

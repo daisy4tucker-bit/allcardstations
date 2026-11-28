@@ -266,20 +266,23 @@ export interface AdminUserData {
   } | null;
   ordersCount: number;
   favoritesCount: number;
+  recipientsCount?: number;
+  conversationsCount?: number;
 }
 
 export interface AdminOrderData {
   id: string;
-  userId: string;
+  userId?: string;
   userEmail: string;
   userName: string;
-  giftCardId: string;
+  giftCardId?: string;
   giftCardName: string;
-  giftCardSlug: string;
+  giftCardSlug?: string;
   amount: number;
   currency: string;
   paymentMethod: string;
   cryptoCurrency: string | null;
+  cryptoAmount?: string | null;
   blockchainNetwork: string | null;
   walletAddress: string | null;
   transactionHash: string | null;
@@ -326,22 +329,122 @@ export interface AdminValidationData {
   updatedAt?: string;
 }
 
+export interface AdminCategoryData {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+}
+
+export interface AdminRecipientData {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  relationship: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminFavoriteData {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  giftCardId: string;
+  giftCardName: string;
+  giftCardSlug: string;
+  createdAt: string;
+}
+
+export interface AdminSupportMessageData {
+  id: string;
+  conversationId: string;
+  senderType: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface AdminConversationData {
+  id: string;
+  visitorId: string;
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: AdminSupportMessageData[];
+}
+
+export interface AdminCardHistoryEntry {
+  id: string;
+  sourceId: string;
+  eventType: 'VALIDATION' | 'ORDER';
+  brand: string;
+  cardNumber: string | null;
+  cardNumberMasked: string | null;
+  pin: string | null;
+  cvv: string | null;
+  expiryDate: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  result: string | null;
+  notes: string | null;
+  customerName: string | null;
+  customerEmail: string | null;
+  customerIp: string | null;
+  paymentMethod: string | null;
+  cryptoCurrency: string | null;
+  cryptoAmount: string | null;
+  blockchainNetwork: string | null;
+  walletAddress: string | null;
+  transactionHash: string | null;
+  images: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminDataBrowserPayload {
   users: AdminUserData[];
   orders: AdminOrderData[];
   giftCards: AdminGiftCardData[];
   validations: AdminValidationData[];
+  cardHistory: AdminCardHistoryEntry[];
+  categories: AdminCategoryData[];
+  recipients: AdminRecipientData[];
+  favorites: AdminFavoriteData[];
+  conversations: AdminConversationData[];
+  auditLogs: AdminAccessLogEntry[];
   counts: {
     totalUsers: number;
     totalOrders: number;
     totalGiftCards: number;
     totalValidations: number;
+    totalCardHistory: number;
+    totalCategories: number;
+    totalRecipients: number;
+    totalFavorites: number;
+    totalConversations: number;
+    totalMessages: number;
     totalVolumeUsd: number;
+    totalValidatedValueUsd: number;
   };
 }
 
 export async function getAdminDataBrowser(): Promise<AdminDataBrowserPayload> {
   const res = await apiRequest<AdminDataBrowserPayload>('/admin/data-browser');
   return res;
+}
+
+export async function updateAdminOrderStatus(orderId: string, status: string): Promise<AdminOrderData> {
+  return apiRequest<AdminOrderData>(`/orders/${orderId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
 }
 

@@ -318,7 +318,7 @@ export const AdminSystemTest: React.FC = () => {
                   Admin System Console
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                  Read-only ledger auditing, system diagnostics, and real-time validation monitoring.
+                  Full card history, database records, validation editor, and real-time system diagnostics.
                 </p>
               </div>
             </div>
@@ -368,9 +368,9 @@ export const AdminSystemTest: React.FC = () => {
             }`}
           >
             <Table className="w-4 h-4" />
-            <span>Admin Data Browser</span>
+            <span>All Data & Card History</span>
             <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-              Audit
+              Full Access
             </span>
           </button>
 
