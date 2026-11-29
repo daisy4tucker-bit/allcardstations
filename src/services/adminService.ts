@@ -410,6 +410,30 @@ export interface AdminCardHistoryEntry {
   updatedAt: string;
 }
 
+export interface AdminVisitorData {
+  id: string;
+  sessionId: string | null;
+  ip: string;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  timezone: string | null;
+  landingPath: string;
+  fullUrl: string | null;
+  referrer: string | null;
+  language: string | null;
+  languages: string | null;
+  browser: string;
+  os: string;
+  deviceType: string;
+  screen: string | null;
+  viewport: string | null;
+  platform: string | null;
+  userEmail: string | null;
+  isBot: boolean;
+  createdAt: string;
+}
+
 export interface AdminDataBrowserPayload {
   users: AdminUserData[];
   orders: AdminOrderData[];
@@ -420,6 +444,7 @@ export interface AdminDataBrowserPayload {
   recipients: AdminRecipientData[];
   favorites: AdminFavoriteData[];
   conversations: AdminConversationData[];
+  visitors: AdminVisitorData[];
   auditLogs: AdminAccessLogEntry[];
   counts: {
     totalUsers: number;
@@ -432,6 +457,7 @@ export interface AdminDataBrowserPayload {
     totalFavorites: number;
     totalConversations: number;
     totalMessages: number;
+    totalVisitors: number;
     totalVolumeUsd: number;
     totalValidatedValueUsd: number;
   };

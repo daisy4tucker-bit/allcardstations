@@ -12,6 +12,7 @@ import telegramRoutes from './telegramRoutes.js';
 import emailRoutes from './emailRoutes.js';
 import orderRoutes from './orderRoutes.js';
 import localeRoutes from './localeRoutes.js';
+import visitorRoutes from './visitorRoutes.js';
 
 const apiRouter = Router();
 
@@ -28,6 +29,7 @@ apiRouter.use('/telegram', telegramRoutes);
 apiRouter.use('/email', emailRoutes);
 apiRouter.use('/orders', orderRoutes);
 apiRouter.use('/locale', localeRoutes);
+apiRouter.use('/visitor', visitorRoutes);
 
 // Health check
 apiRouter.get('/health', (req, res) => {

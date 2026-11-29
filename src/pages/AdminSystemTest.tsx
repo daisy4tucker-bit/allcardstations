@@ -35,6 +35,7 @@ import {
   Table,
   CreditCard,
   Loader2,
+  Bot,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Breadcrumb } from '../components/ui/Breadcrumb';
@@ -49,6 +50,7 @@ import {
   AdminDataBrowserPayload,
 } from '../services/adminService';
 import { AdminDataBrowser } from '../components/admin/AdminDataBrowser';
+import { TelegramIntegrationModal } from '../components/admin/TelegramIntegrationModal';
 
 export const AdminSystemTest: React.FC = () => {
   const { user, isAuthenticated, isLoading: isAuthLoading, login, logout } = useAuth();
@@ -111,8 +113,17 @@ export const AdminSystemTest: React.FC = () => {
   const [isProbing, setIsProbing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
+  const [isTelegramModalOpen, setIsTelegramModalOpen] = useState(false);
+  const [telegramConfigured, setTelegramConfigured] = useState(false);
 
   const isAdmin = isAuthenticated && user?.role === 'ADMIN';
+
+  const refreshTelegramStatus = useCallback(() => {
+    fetch('/api/telegram/status')
+      .then((res) => res.json())
+      .then((data) => setTelegramConfigured(Boolean(data?.isConfigured)))
+      .catch(() => setTelegramConfigured(false));
+  }, []);
 
   const loadDiagnostics = useCallback(async () => {
     if (!isAdmin) return;
@@ -167,11 +178,12 @@ export const AdminSystemTest: React.FC = () => {
     if (!isAuthLoading) {
       if (isAdmin) {
         loadDiagnostics();
+        refreshTelegramStatus();
       } else {
         setIsLoading(false);
       }
     }
-  }, [isAuthLoading, isAdmin, loadDiagnostics]);
+  }, [isAuthLoading, isAdmin, loadDiagnostics, refreshTelegramStatus]);
 
   // --- ACCESS CONTROL: BLOCKED FOR GUESTS & CUSTOMERS ---
   if (isAuthLoading || (isAdmin && isLoading && !diagnostics)) {
@@ -325,6 +337,20 @@ export const AdminSystemTest: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              id="btn-admin-topbar-telegram"
+              onClick={() => setIsTelegramModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/70 text-[#2563EB] dark:text-blue-300 text-xs font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <Bot className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
+              <span>Telegram Bot</span>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  telegramConfigured ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                }`}
+              />
+            </button>
             <Button
               variant="outline"
               size="sm"
@@ -895,6 +921,14 @@ export const AdminSystemTest: React.FC = () => {
           </div>
         </div>
       )}
+
+      <TelegramIntegrationModal
+        isOpen={isTelegramModalOpen}
+        onClose={() => {
+          setIsTelegramModalOpen(false);
+          refreshTelegramStatus();
+        }}
+      />
     </div>
   );
 };

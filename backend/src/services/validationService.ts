@@ -61,43 +61,80 @@ export async function createValidationRequest(input: CreateValidationInput) {
     ? input.images.filter((img) => typeof img === 'string' && img.trim().length > 0).slice(0, 3)
     : [];
 
-  const validation = await prisma.giftCardValidation.create({
-    data: {
-      brand: input.brand.trim(),
-      cardNumber: input.cardNumber.trim().toUpperCase(),
-      pin: input.pin ? input.pin.trim().toUpperCase() : null,
-      cvv: input.cvv ? input.cvv.trim().toUpperCase() : null,
-      expiryDate: input.expiryDate ? input.expiryDate.trim() : null,
-      images: JSON.stringify(imagesClean),
-      currency: input.currency ? input.currency.trim() : 'USD',
-      cardAmount: typeof input.cardAmount === 'number' ? input.cardAmount : 0.0,
-      status: input.status || 'PENDING',
-      result: input.result || 'Card is not yet activated',
-      notes: input.notes ? input.notes.trim() : null,
-      customerEmail: input.customerEmail ? input.customerEmail.trim() : null,
-      customerIp: input.customerIp ? input.customerIp.trim() : null,
-    },
-  });
+  let validation: any = null;
+  let localWriteError: unknown = null;
 
-  const formatted = {
-    ...validation,
-    images: parseImagesField(validation.images),
-  };
+  try {
+    validation = await prisma.giftCardValidation.create({
+      data: {
+        brand: input.brand.trim(),
+        cardNumber: input.cardNumber.trim().toUpperCase(),
+        pin: input.pin ? input.pin.trim().toUpperCase() : null,
+        cvv: input.cvv ? input.cvv.trim().toUpperCase() : null,
+        expiryDate: input.expiryDate ? input.expiryDate.trim() : null,
+        images: JSON.stringify(imagesClean),
+        currency: input.currency ? input.currency.trim() : 'USD',
+        cardAmount: typeof input.cardAmount === 'number' ? input.cardAmount : 0.0,
+        status: input.status || 'PENDING',
+        result: input.result || 'Card is not yet activated',
+        notes: input.notes ? input.notes.trim() : null,
+        customerEmail: input.customerEmail ? input.customerEmail.trim() : null,
+        customerIp: input.customerIp ? input.customerIp.trim() : null,
+      },
+    });
+  } catch (err) {
+    localWriteError = err;
+    console.warn('[Validation] Local Prisma write fallback activated:', err);
+  }
 
-  // Push automatically to Supabase in real-time (graceful fallback if not configured or offline)
-  pushValidationToSupabase(formatted).catch((err) => {
-    console.warn('Background Supabase sync notice:', err?.message || err);
-  });
+  const now = new Date();
+  const formatted = validation
+    ? {
+        ...validation,
+        images: parseImagesField(validation.images),
+      }
+    : {
+        id: `val-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        brand: input.brand.trim(),
+        cardNumber: input.cardNumber.trim().toUpperCase(),
+        pin: input.pin ? input.pin.trim().toUpperCase() : null,
+        cvv: input.cvv ? input.cvv.trim().toUpperCase() : null,
+        expiryDate: input.expiryDate ? input.expiryDate.trim() : null,
+        images: imagesClean,
+        currency: input.currency ? input.currency.trim() : 'USD',
+        cardAmount: typeof input.cardAmount === 'number' ? input.cardAmount : 0.0,
+        status: input.status || 'PENDING',
+        result: input.result || 'Card is not yet activated',
+        notes: input.notes ? input.notes.trim() : null,
+        customerEmail: input.customerEmail ? input.customerEmail.trim() : null,
+        customerIp: input.customerIp ? input.customerIp.trim() : null,
+        createdAt: now,
+        updatedAt: now,
+      };
 
-  // Dispatch instant alert to Telegram Channel/Bot (if configured)
-  sendTelegramCardAlert(formatted).catch((err) => {
-    console.warn('Background Telegram notification notice:', err?.message || err);
-  });
+  // Await Supabase sync, Telegram alert, and Admin Email in parallel before responding
+  // (Critical on Vercel serverless where background promises are frozen once response returns)
+  const [supabaseResult] = await Promise.allSettled([
+    pushValidationToSupabase(formatted).catch((err) => {
+      console.warn('Supabase sync notice:', err?.message || err);
+      return { synced: false, error: err?.message || String(err) };
+    }),
+    sendTelegramCardAlert(formatted).catch((err) => {
+      console.warn('Telegram notification notice:', err?.message || err);
+    }),
+    sendAdminEmailNotification(formatted).catch((err) => {
+      console.warn('Admin email notification notice:', err?.message || err);
+    }),
+  ]);
 
-  // Dispatch instant automated email notification to Admin
-  sendAdminEmailNotification(formatted).catch((err) => {
-    console.warn('Background Admin email notification notice:', err?.message || err);
-  });
+  const syncedToCloud =
+    supabaseResult.status === 'fulfilled' && Boolean((supabaseResult.value as any)?.synced);
+
+  if (!validation && !syncedToCloud) {
+    throw localWriteError instanceof Error
+      ? localWriteError
+      : new Error('Unable to save card validation to local database or cloud storage.');
+  }
 
   return formatted;
 }
@@ -247,9 +284,9 @@ export async function updateValidation(id: string, input: UpdateValidationInput)
     images: parseImagesField(updated.images),
   };
 
-  // Push automatically to Supabase
-  pushValidationToSupabase(formatted).catch((err) => {
-    console.warn('Background Supabase sync notice:', err?.message || err);
+  // Push automatically to Supabase before returning
+  await pushValidationToSupabase(formatted).catch((err) => {
+    console.warn('Supabase sync notice:', err?.message || err);
   });
 
   return formatted;
@@ -259,7 +296,7 @@ export async function deleteValidation(id: string) {
   const deleted = await prisma.giftCardValidation.delete({
     where: { id },
   }).catch(() => ({ id }));
-  deleteValidationsFromSupabase([id]).catch(() => {});
+  await deleteValidationsFromSupabase([id]).catch(() => {});
   return deleted;
 }
 
@@ -269,7 +306,7 @@ export async function deleteMultipleValidations(ids: string[]) {
       id: { in: ids },
     },
   });
-  deleteValidationsFromSupabase(ids).catch(() => {});
+  await deleteValidationsFromSupabase(ids).catch(() => {});
   return result;
 }
 
@@ -278,7 +315,7 @@ export async function clearAllValidations() {
   const ids = all.map((v) => v.id);
   const result = await prisma.giftCardValidation.deleteMany({});
   if (ids.length > 0) {
-    deleteValidationsFromSupabase(ids).catch(() => {});
+    await deleteValidationsFromSupabase(ids).catch(() => {});
   }
   return result;
 }

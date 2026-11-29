@@ -9,7 +9,7 @@ import { useSecretAdminTap } from '../common/SecretAdminLoginModal';
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
-  const handleSecretAdminTap = useSecretAdminTap(5, 2500);
+  const handleSecretAdminTap = useSecretAdminTap(3, 3000);
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');

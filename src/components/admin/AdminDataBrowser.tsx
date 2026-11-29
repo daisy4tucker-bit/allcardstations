@@ -46,6 +46,7 @@ type SubTab =
   | 'orders'
   | 'users'
   | 'support'
+  | 'visitors'
   | 'giftcards';
 
 export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
@@ -205,6 +206,24 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
     });
   }, [data?.conversations, searchQuery, statusFilter]);
 
+  // Filtered Visitors
+  const filteredVisitors = useMemo(() => {
+    const list = data?.visitors || [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((v) =>
+      v.ip.toLowerCase().includes(q) ||
+      (v.country && v.country.toLowerCase().includes(q)) ||
+      (v.city && v.city.toLowerCase().includes(q)) ||
+      (v.landingPath && v.landingPath.toLowerCase().includes(q)) ||
+      (v.browser && v.browser.toLowerCase().includes(q)) ||
+      (v.os && v.os.toLowerCase().includes(q)) ||
+      (v.deviceType && v.deviceType.toLowerCase().includes(q)) ||
+      (v.userEmail && v.userEmail.toLowerCase().includes(q)) ||
+      (v.referrer && v.referrer.toLowerCase().includes(q))
+    );
+  }, [data?.visitors, searchQuery]);
+
   // Unique categories for filtering
   const categories = useMemo(() => {
     if (!data?.giftCards) return [];
@@ -337,6 +356,44 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
           `"${c.updatedAt}"`,
         ];
       });
+      csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    } else if (activeSubTab === 'visitors') {
+      const headers = [
+        'Visitor ID',
+        'IP Address',
+        'Country',
+        'Region',
+        'City',
+        'Timezone',
+        'Landing Path',
+        'Referrer',
+        'Language',
+        'Device',
+        'OS',
+        'Browser',
+        'Screen',
+        'Viewport',
+        'User Email',
+        'Arrived At',
+      ];
+      const rows = filteredVisitors.map((v) => [
+        `"${v.id}"`,
+        `"${v.ip}"`,
+        `"${v.country || ''}"`,
+        `"${v.region || ''}"`,
+        `"${v.city || ''}"`,
+        `"${v.timezone || ''}"`,
+        `"${(v.landingPath || '').replace(/"/g, '""')}"`,
+        `"${(v.referrer || 'Direct').replace(/"/g, '""')}"`,
+        `"${v.language || ''}"`,
+        `"${v.deviceType}"`,
+        `"${v.os}"`,
+        `"${v.browser}"`,
+        `"${v.screen || ''}"`,
+        `"${v.viewport || ''}"`,
+        `"${v.userEmail || 'Guest'}"`,
+        `"${v.createdAt}"`,
+      ]);
       csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     } else {
       const headers = [
@@ -653,6 +710,19 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
               >
                 <MessageSquare className="w-4 h-4" />
                 <span>Support & Saved ({data?.conversations?.length || 0})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => resetTabFilters('visitors')}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeSubTab === 'visitors'
+                    ? 'bg-white dark:bg-slate-900 text-[#2563EB] shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Globe className="w-4 h-4" />
+                <span>Visitors ({data?.visitors?.length || 0})</span>
               </button>
 
               <button
@@ -1589,6 +1659,81 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
           </div>
         )}
 
+        {/* 7. VISITORS LOG VIEW */}
+        {activeSubTab === 'visitors' && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <th className="py-3.5 px-4">Visitor & IP</th>
+                  <th className="py-3.5 px-4">Location & TZ</th>
+                  <th className="py-3.5 px-4">Device & Browser</th>
+                  <th className="py-3.5 px-4">Landing Page & Referrer</th>
+                  <th className="py-3.5 px-4">Language / Account</th>
+                  <th className="py-3.5 px-4">Arrived At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                {filteredVisitors.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-slate-500 dark:text-slate-400">
+                      No visitor arrival logs recorded yet. Every new visitor automatically triggers an arrival log &amp; Telegram alert.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredVisitors.map((v) => {
+                    const loc = [v.city, v.region, v.country].filter(Boolean).join(', ') || 'Unknown Location';
+                    return (
+                      <tr key={v.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="font-mono font-bold text-slate-900 dark:text-white">{v.ip}</div>
+                          {v.sessionId && (
+                            <div className="text-[10px] font-mono text-slate-400 truncate max-w-[160px]">{v.sessionId}</div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-[#2563EB] shrink-0" />
+                            <span>{loc}</span>
+                          </div>
+                          {v.timezone && <div className="text-[10.5px] text-slate-400">{v.timezone}</div>}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-slate-800 dark:text-slate-200">
+                            {v.deviceType} · {v.os}
+                          </div>
+                          <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                            {v.browser}{v.screen ? ` · ${v.screen}` : ''}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 max-w-xs">
+                          <div className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 truncate">
+                            {v.landingPath}
+                          </div>
+                          <div className="text-[10.5px] text-slate-400 truncate">
+                            Ref: {v.referrer || 'Direct'}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-slate-700 dark:text-slate-300">
+                            {v.language || 'en'}
+                          </div>
+                          <div className="text-[10.5px] text-slate-400 truncate max-w-[160px]">
+                            {v.userEmail || 'Guest Visitor'}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          {new Date(v.createdAt).toLocaleString()}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
         {/* Footer info banner */}
         <div className="p-4 bg-slate-50/50 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 gap-2">
           <div>
@@ -1604,6 +1749,8 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
                 ? filteredOrders.length
                 : activeSubTab === 'support'
                 ? filteredConversations.length
+                : activeSubTab === 'visitors'
+                ? filteredVisitors.length
                 : filteredGiftCards.length}
             </span>{' '}
             records

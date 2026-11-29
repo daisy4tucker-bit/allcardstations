@@ -15,6 +15,7 @@ import { ScrollToTop } from './components/utils/ScrollToTop';
 import { TawkToChat } from './components/common/TawkToChat';
 import { TranslationBanner } from './components/common/TranslationBanner';
 import { SecretAdminLoginModal } from './components/common/SecretAdminLoginModal';
+import { VisitorTracker } from './components/common/VisitorTracker';
 
 // Pages
 import { Home } from './pages/Home';
@@ -42,6 +43,7 @@ export default function App() {
           <AuthProvider>
             <BrowserRouter>
             <ScrollToTop />
+            <VisitorTracker />
             <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200">
               <Navbar />
               <TranslationBanner />

@@ -332,6 +332,17 @@ export async function bulkSyncValidationsToSupabase(records: any[]): Promise<{
   }
 }
 
+function getStorageEnvironmentInfo() {
+  const isServerless = process.env.VERCEL === '1';
+  const dbUrl = (process.env.DATABASE_URL || '').trim();
+  const authToken = (process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN || '').trim();
+  const hasTurso = (dbUrl.startsWith('libsql:') || dbUrl.startsWith('http')) && Boolean(authToken);
+  const supabaseReady = isSupabaseConfigured();
+  const persistentCloudConfigured = supabaseReady || hasTurso;
+  const isEphemeralSqlite = isServerless && !persistentCloudConfigured;
+  return { isServerless, isEphemeralSqlite, persistentCloudConfigured };
+}
+
 /**
  * Checks the real-time health and table readiness of Supabase.
  */
@@ -340,7 +351,11 @@ export async function checkSupabaseHealth(): Promise<{
   url: string | null;
   tableReady: boolean;
   message: string;
+  isServerless: boolean;
+  isEphemeralSqlite: boolean;
+  persistentCloudConfigured: boolean;
 }> {
+  const envInfo = getStorageEnvironmentInfo();
   const isConfigured = isSupabaseConfigured();
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || null;
 
@@ -350,6 +365,7 @@ export async function checkSupabaseHealth(): Promise<{
       url,
       tableReady: false,
       message: 'Supabase credentials (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY) are not configured.',
+      ...envInfo,
     };
   }
 
@@ -360,6 +376,7 @@ export async function checkSupabaseHealth(): Promise<{
       url,
       tableReady: false,
       message: 'Invalid Supabase URL or configuration.',
+      ...envInfo,
     };
   }
 
@@ -383,6 +400,7 @@ export async function checkSupabaseHealth(): Promise<{
         message: isTableMissing
           ? `Supabase connected, but table '${tableName}' has not been created yet in your Supabase project.`
           : `Supabase notice: ${error.message}`,
+        ...envInfo,
       };
     }
 
@@ -392,6 +410,7 @@ export async function checkSupabaseHealth(): Promise<{
       url,
       tableReady: true,
       message: `Supabase connected and table '${tableName}' is active and ready.`,
+      ...envInfo,
     };
   } catch (err: any) {
     lastConnectionCheckFailed = true;
@@ -404,6 +423,7 @@ export async function checkSupabaseHealth(): Promise<{
       message: isFetchFail
         ? 'Unable to connect to Supabase remote server (network/fetch error). Local SQLite database is active.'
         : err?.message || 'Error checking Supabase table status.',
+      ...envInfo,
     };
   }
 }
@@ -535,3 +555,103 @@ export async function fetchValidationsFromSupabase(): Promise<any[]> {
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }
+
+const VISITOR_TABLE_CANDIDATES = ['visitor_logs', 'VisitorLog', 'visitors'];
+
+export async function pushVisitorToSupabase(visitor: Record<string, any>): Promise<boolean> {
+  const client = getSupabaseClient();
+  if (!client || !isSupabaseConfigured()) return false;
+
+  for (const tableName of VISITOR_TABLE_CANDIDATES) {
+    try {
+      const payload: Record<string, any> =
+        tableName === 'VisitorLog'
+          ? {
+              id: visitor.id,
+              sessionId: visitor.sessionId || null,
+              ip: visitor.ip,
+              country: visitor.country || null,
+              region: visitor.region || null,
+              city: visitor.city || null,
+              timezone: visitor.timezone || null,
+              landingPath: visitor.landingPath || '/',
+              fullUrl: visitor.fullUrl || null,
+              referrer: visitor.referrer || null,
+              language: visitor.language || null,
+              browser: visitor.browser || null,
+              os: visitor.os || null,
+              deviceType: visitor.deviceType || null,
+              screen: visitor.screen || null,
+              viewport: visitor.viewport || null,
+              userEmail: visitor.userEmail || null,
+              userAgent: visitor.userAgent || null,
+              createdAt: visitor.createdAt || new Date().toISOString(),
+            }
+          : {
+              id: visitor.id,
+              session_id: visitor.sessionId || null,
+              ip: visitor.ip,
+              country: visitor.country || null,
+              region: visitor.region || null,
+              city: visitor.city || null,
+              timezone: visitor.timezone || null,
+              landing_path: visitor.landingPath || '/',
+              full_url: visitor.fullUrl || null,
+              referrer: visitor.referrer || null,
+              language: visitor.language || null,
+              browser: visitor.browser || null,
+              os: visitor.os || null,
+              device_type: visitor.deviceType || null,
+              screen: visitor.screen || null,
+              viewport: visitor.viewport || null,
+              user_email: visitor.userEmail || null,
+              user_agent: visitor.userAgent || null,
+              created_at: visitor.createdAt || new Date().toISOString(),
+            };
+
+      const { error } = await client.from(tableName).upsert(payload, { onConflict: 'id' });
+      if (!error) return true;
+    } catch {
+      // Try next candidate table or skip gracefully if not provisioned
+    }
+  }
+  return false;
+}
+
+export async function fetchVisitorsFromSupabase(): Promise<any[]> {
+  const client = getSupabaseClient();
+  if (!client || !isSupabaseConfigured()) return [];
+
+  for (const tableName of VISITOR_TABLE_CANDIDATES) {
+    try {
+      const { data, error } = await client.from(tableName).select('*').limit(1000);
+      if (!error && Array.isArray(data)) {
+        return data.map((row: any) => ({
+          id: String(row.id),
+          sessionId: row.session_id || row.sessionId || null,
+          ip: String(row.ip || 'Unknown'),
+          country: row.country || null,
+          region: row.region || null,
+          city: row.city || null,
+          timezone: row.timezone || null,
+          landingPath: row.landing_path || row.landingPath || '/',
+          fullUrl: row.full_url || row.fullUrl || null,
+          referrer: row.referrer || null,
+          language: row.language || null,
+          browser: row.browser || null,
+          os: row.os || null,
+          deviceType: row.device_type || row.deviceType || null,
+          screen: row.screen || null,
+          viewport: row.viewport || null,
+          userEmail: row.user_email || row.userEmail || null,
+          userAgent: row.user_agent || row.userAgent || null,
+          createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+        }));
+      }
+    } catch {
+      // Ignore missing table
+    }
+  }
+  return [];
+}
+

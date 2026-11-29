@@ -355,10 +355,13 @@ export const ValidateCard: React.FC = () => {
   // Validation execution state
   const [isValidating, setIsValidating] = useState(false);
   const [validationRecord, setValidationRecord] = useState<{
-    validationId: string;
+    validationId?: string;
+    id?: string;
     brand: string;
     status: string;
     result: string;
+    currency?: string;
+    cardAmount?: number;
     createdAt: string;
   } | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -723,12 +726,24 @@ export const ValidateCard: React.FC = () => {
         }),
       });
 
-      if (res && res.data) {
-        setValidationRecord(res.data);
-      } else if (res) {
-        setValidationRecord(res);
+      const record = res?.data && typeof res.data === 'object' ? res.data : res;
+      const hasSavedId = Boolean(record && (record.validationId || record.id));
+      const hasValidTimestamp = Boolean(
+        record?.createdAt && !isNaN(new Date(record.createdAt).getTime())
+      );
+
+      if (hasSavedId && hasValidTimestamp) {
+        setValidationRecord({
+          ...record,
+          brand: record.brand || brandName,
+          currency: record.currency || selectedCurrency,
+          cardAmount: typeof record.cardAmount === 'number' ? record.cardAmount : parsedAmount,
+        });
       } else {
-        setApiError('Failed to submit validation request.');
+        setApiError(
+          res?.error ||
+            'Card check did not return a confirmed database record. Please retry in a moment.'
+        );
       }
     } catch (err: any) {
       console.error('Validation request failed:', err);
@@ -882,7 +897,9 @@ export const ValidateCard: React.FC = () => {
                         <span className="text-xs sm:text-sm font-medium">Brand</span>
                       </div>
                       <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        {validationRecord.brand}
+                        {validationRecord.brand ||
+                          (isCustomBrand && customBrandName ? customBrandName : selectedBrand?.name) ||
+                          'Gift Card'}
                       </span>
                     </div>
 
@@ -895,7 +912,11 @@ export const ValidateCard: React.FC = () => {
                         <span className="text-xs sm:text-sm font-medium">Amount</span>
                       </div>
                       <span className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                        {cardAmount ? `${selectedCurrency} ${cardAmount}` : `${selectedCurrency} 100.00`}
+                        {cardAmount
+                          ? `${selectedCurrency} ${cardAmount}`
+                          : validationRecord.cardAmount
+                          ? `${validationRecord.currency || selectedCurrency} ${validationRecord.cardAmount}`
+                          : `${selectedCurrency} 100.00`}
                       </span>
                     </div>
 
@@ -922,7 +943,9 @@ export const ValidateCard: React.FC = () => {
                         <span className="text-xs sm:text-sm font-medium">Submitted</span>
                       </div>
                       <span className="text-[11px] sm:text-xs font-mono font-semibold text-slate-900 dark:text-white">
-                        {new Date(validationRecord.createdAt).toLocaleString()}
+                        {validationRecord.createdAt && !isNaN(new Date(validationRecord.createdAt).getTime())
+                          ? new Date(validationRecord.createdAt).toLocaleString()
+                          : new Date().toLocaleString()}
                       </span>
                     </div>
 

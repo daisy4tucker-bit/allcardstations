@@ -53,8 +53,6 @@ export const Navbar: React.FC = () => {
     };
   }, [isMobileMenuOpen]);
 
-  const isAdmin = user?.role === 'ADMIN' || user?.email?.toLowerCase() === 'daisy4tucker@gmail.com';
-
   const navLinks = [
     { name: t('nav.home'), idKey: 'home', path: '/' },
     { name: t('nav.giftCards'), idKey: 'gift-cards', path: '/gift-cards' },
@@ -64,7 +62,6 @@ export const Navbar: React.FC = () => {
     { name: t('nav.faq'), idKey: 'faq', path: '/faq' },
     { name: t('nav.contact'), idKey: 'contact', path: '/contact' },
     ...(isAuthenticated ? [{ name: t('nav.dashboard'), idKey: 'dashboard', path: '/dashboard' }] : []),
-    ...(isAdmin ? [{ name: t('nav.adminConsole'), idKey: 'admin-console', path: '/admin' }] : []),
   ];
 
   return (
@@ -145,13 +142,6 @@ export const Navbar: React.FC = () => {
               
               {isAuthenticated && user && (
                 <div className="flex items-center gap-2">
-                  {isAdmin && (
-                    <Link to="/admin" id="nav-admin-console-btn">
-                      <Button variant="secondary" size="sm" leftIcon={<ShieldCheck className="w-3.5 h-3.5 text-[#86A98D]" />} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold">
-                        {t('nav.adminSuite')}
-                      </Button>
-                    </Link>
-                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -179,13 +169,6 @@ export const Navbar: React.FC = () => {
               </button>
               <LanguageSwitcher variant="compact" id="mobile-header-language-switcher" />
               <ThemeToggle id="mobile-header-theme-toggle" />
-              {isAuthenticated && isAdmin && (
-                <Link to="/admin" className="hidden sm:inline-block">
-                  <Button variant="secondary" size="sm" className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs">
-                    {t('nav.admin')}
-                  </Button>
-                </Link>
-              )}
               <button
                 type="button"
                 id="mobile-menu-btn"
@@ -304,13 +287,6 @@ export const Navbar: React.FC = () => {
                       </p>
                     </div>
                   </div>
-                  {isAdmin && (
-                    <Link to="/admin" className="w-full block" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="secondary" className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" leftIcon={<ShieldCheck className="w-4 h-4 text-[#86A98D]" />}>
-                        {t('nav.adminSuite')}
-                      </Button>
-                    </Link>
-                  )}
                   <Button
                     variant="outline"
                     className="w-full text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900/50"

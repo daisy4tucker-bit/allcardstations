@@ -2,6 +2,7 @@ import { prisma } from '../database/prisma.js';
 import { getAdminValidations } from './validationService.js';
 import { getAllOrders } from './orderService.js';
 import { getAuditLogs, AdminAccessLogEntry } from './diagnosticService.js';
+import { getAllVisitors, VisitorRecord } from './visitorService.js';
 
 export interface AdminUserData {
   id: string;
@@ -174,6 +175,7 @@ export interface AdminDataBrowserPayload {
   recipients: AdminRecipientData[];
   favorites: AdminFavoriteData[];
   conversations: AdminConversationData[];
+  visitors: VisitorRecord[];
   auditLogs: AdminAccessLogEntry[];
   counts: {
     totalUsers: number;
@@ -186,6 +188,7 @@ export interface AdminDataBrowserPayload {
     totalFavorites: number;
     totalConversations: number;
     totalMessages: number;
+    totalVisitors: number;
     totalVolumeUsd: number;
     totalValidatedValueUsd: number;
   };
@@ -202,6 +205,7 @@ export async function getAdminDataBrowser(): Promise<AdminDataBrowserPayload> {
     conversations,
     allOrderRecords,
     validations,
+    visitors,
   ] = await Promise.all([
     prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
@@ -278,6 +282,7 @@ export async function getAdminDataBrowser(): Promise<AdminDataBrowserPayload> {
     }),
     getAllOrders(),
     getAdminValidations(),
+    getAllVisitors(),
   ]);
 
   const formattedUsers: AdminUserData[] = users.map((u) => ({
@@ -508,6 +513,7 @@ export async function getAdminDataBrowser(): Promise<AdminDataBrowserPayload> {
     recipients: formattedRecipients,
     favorites: formattedFavorites,
     conversations: formattedConversations,
+    visitors,
     auditLogs: getAuditLogs(),
     counts: {
       totalUsers: formattedUsers.length,
@@ -520,6 +526,7 @@ export async function getAdminDataBrowser(): Promise<AdminDataBrowserPayload> {
       totalFavorites: formattedFavorites.length,
       totalConversations: formattedConversations.length,
       totalMessages,
+      totalVisitors: visitors.length,
       totalVolumeUsd,
       totalValidatedValueUsd,
     },

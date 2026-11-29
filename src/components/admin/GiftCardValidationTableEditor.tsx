@@ -114,12 +114,24 @@ export const GiftCardValidationTableEditor: React.FC<GiftCardValidationTableEdit
     url: string | null;
     tableReady?: boolean;
     message?: string;
+    isServerless?: boolean;
+    isEphemeralSqlite?: boolean;
+    persistentCloudConfigured?: boolean;
   }>({
     configured: false,
     url: null,
     tableReady: false,
   });
   const [copiedSql, setCopiedSql] = useState(false);
+
+  const [telegramConfigured, setTelegramConfigured] = useState<boolean>(false);
+
+  const refreshTelegramStatus = () => {
+    fetch('/api/telegram/status')
+      .then((res) => res.json())
+      .then((data) => setTelegramConfigured(Boolean(data?.isConfigured)))
+      .catch(() => setTelegramConfigured(false));
+  };
 
   useEffect(() => {
     getSupabaseSyncStatus()
@@ -131,6 +143,8 @@ export const GiftCardValidationTableEditor: React.FC<GiftCardValidationTableEdit
         }
       })
       .catch(() => setSupabaseStatus({ configured: false, url: null, tableReady: false }));
+
+    refreshTelegramStatus();
   }, []);
 
   const handleSyncToSupabase = async () => {
@@ -556,6 +570,28 @@ END $$;`;
         </div>
       )}
 
+      {/* Serverless Ephemeral Storage Warning Banner */}
+      {supabaseStatus.isEphemeralSqlite && (
+        <div className="px-4 py-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold">Cloud Database Not Connected (Temporary Serverless Storage Active)</div>
+              <div className="text-[11px] opacity-90 mt-0.5">
+                On Vercel, temporary local storage clears across deployments and separate server instances. Add <code className="font-mono font-bold">SUPABASE_URL</code> + <code className="font-mono font-bold">SUPABASE_SERVICE_ROLE_KEY</code> (or Turso <code className="font-mono font-bold">DATABASE_URL</code>) in Vercel Environment Variables so every checked card is stored permanently.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsSupabaseModalOpen(true)}
+            className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 transition-colors"
+          >
+            Setup Cloud DB
+          </button>
+        </div>
+      )}
+
       {/* Top Metrics / Quick Stats Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
@@ -653,8 +689,13 @@ END $$;`;
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-[#2563EB] dark:text-blue-300 text-xs font-bold transition-all shadow-xs cursor-pointer"
               title="Configure Telegram Bot instant alerts for new card uploads"
             >
-              <Bot className="w-3.5 h-3.5 text-[#2563EB] animate-pulse" />
+              <Bot className="w-3.5 h-3.5 text-[#2563EB]" />
               <span>Telegram Alerts</span>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  telegramConfigured ? 'bg-[#86A98D] animate-pulse' : 'bg-amber-500'
+                }`}
+              />
             </button>
 
             {/* Email Notification System Button */}
@@ -1658,7 +1699,10 @@ CREATE INDEX IF NOT EXISTS idx_validation_status
       {/* Telegram Bot Integration Modal */}
       <TelegramIntegrationModal
         isOpen={isTelegramModalOpen}
-        onClose={() => setIsTelegramModalOpen(false)}
+        onClose={() => {
+          setIsTelegramModalOpen(false);
+          refreshTelegramStatus();
+        }}
       />
 
       {/* Automated Email Notification Modal */}
