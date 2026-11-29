@@ -60,6 +60,15 @@ export async function checkCardValidation(
     const sanitizedCurrency = currency && typeof currency === 'string' ? currency.trim() : 'USD';
     const parsedCardAmount = typeof cardAmount === 'number' ? cardAmount : (parseFloat(cardAmount) || 0.0);
 
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const rawForwarded = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
+    const realIpHeader =
+      (req.headers['cf-connecting-ip'] as string) ||
+      (req.headers['x-real-ip'] as string) ||
+      (rawForwarded ? rawForwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      undefined;
+
     const record = await validationService.createValidationRequest({
       brand: sanitizedBrand,
       cardNumber: sanitizedCardNumber,
@@ -70,7 +79,7 @@ export async function checkCardValidation(
       currency: sanitizedCurrency,
       cardAmount: parsedCardAmount,
       customerEmail: req.user?.email,
-      customerIp: req.ip,
+      customerIp: realIpHeader,
     });
 
     res.status(201).json({

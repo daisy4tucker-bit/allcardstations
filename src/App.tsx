@@ -44,7 +44,7 @@ export default function App() {
             <BrowserRouter>
             <ScrollToTop />
             <VisitorTracker />
-            <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200">
+            <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200">
               <Navbar />
               <TranslationBanner />
               <div className="flex-1 flex flex-col">
@@ -58,7 +58,7 @@ export default function App() {
                   <Route path="/about" element={<About />} />
                   <Route path="/faq" element={<FAQ />} />
                   <Route path="/contact" element={<Contact />} />
-                  <Route path="/signin" element={<Navigate to="/admin" replace />} />
+                  <Route path="/signin" element={<Navigate to="/" replace />} />
                   <Route path="/signup" element={<Navigate to="/" replace />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/checkout/:slug" element={<Checkout />} />

@@ -96,7 +96,7 @@ export const ScanGiftCardModal: React.FC<ScanGiftCardModalProps> = ({
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          const MAX_DIM = 1200;
+          const MAX_DIM = 960;
           let width = img.width;
           let height = img.height;
           if (width > height && width > MAX_DIM) {
@@ -115,7 +115,10 @@ export const ScanGiftCardModal: React.FC<ScanGiftCardModalProps> = ({
             return;
           }
           ctx.drawImage(img, 0, 0, width, height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          let compressed = canvas.toDataURL('image/jpeg', 0.72);
+          if (compressed.length > 750_000) {
+            compressed = canvas.toDataURL('image/jpeg', 0.52);
+          }
           resolve(compressed);
         };
         img.onerror = () => resolve(e.target?.result as string);

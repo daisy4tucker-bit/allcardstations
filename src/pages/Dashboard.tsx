@@ -278,20 +278,20 @@ export const Dashboard: React.FC = () => {
             {activeTab === 'favorites' && <FavoritesSection />}
             {activeTab === 'recipients' && <RecipientsSection />}
             {activeTab === 'support' && <SupportSection />}
-            {activeTab === 'admin-data' && (
+            {isAdmin && activeTab === 'admin-data' && (
               <AdminDataBrowser
                 data={adminData}
                 isLoading={isAdminDataLoading}
                 onRefresh={loadAdminData}
               />
             )}
-            {activeTab === 'admin-validation' && (
+            {isAdmin && activeTab === 'admin-validation' && (
               <GiftCardValidationTableEditor
                 validations={adminData?.validations || []}
                 onRefresh={loadAdminData}
               />
             )}
-            {activeTab === 'admin-support' && <AdminSupportSection />}
+            {isAdmin && activeTab === 'admin-support' && <AdminSupportSection />}
             {activeTab === 'security' && (
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-8">
                 <div>

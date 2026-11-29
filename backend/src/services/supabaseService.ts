@@ -433,11 +433,12 @@ export async function checkSupabaseHealth(): Promise<{
  */
 export async function deleteValidationsFromSupabase(ids: string[]): Promise<void> {
   const client = getSupabaseClient();
-  if (!client || !isSupabaseConfigured() || !ids.length) return;
+  const safeIds = ids.filter((id) => !String(id).startsWith('__sys_'));
+  if (!client || !isSupabaseConfigured() || !safeIds.length) return;
 
   for (const tableName of TABLE_CANDIDATES) {
     try {
-      await client.from(tableName).delete().in('id', ids);
+      await client.from(tableName).delete().in('id', safeIds);
     } catch {
       // Ignore tables that do not exist
     }
@@ -534,6 +535,9 @@ export async function fetchValidationsFromSupabase(): Promise<any[]> {
 
         lastConnectionCheckFailed = false;
         for (const row of data) {
+          if (String(row?.id || '').startsWith('__sys_') || row?.brand === '__SYSTEM_SETTING__') {
+            continue;
+          }
           const normalized = normalizeSupabaseValidationRow(row);
           if (!mergedById.has(normalized.id)) {
             mergedById.set(normalized.id, normalized);
@@ -653,5 +657,100 @@ export async function fetchVisitorsFromSupabase(): Promise<any[]> {
     }
   }
   return [];
+}
+
+const SYSTEM_SETTINGS_TABLE = 'app_settings';
+
+export async function saveSystemSettingToSupabase(key: string, value: any): Promise<boolean> {
+  const client = getSupabaseClient();
+  if (!client || !isSupabaseConfigured()) return false;
+
+  const sysId = `__sys_${key}`;
+  const serialized = JSON.stringify(value);
+
+  try {
+    const { error } = await client.from(SYSTEM_SETTINGS_TABLE).upsert(
+      { id: key, value: serialized, updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
+    if (!error) return true;
+  } catch {
+    // Fallback to active validation table if app_settings does not exist
+  }
+
+  try {
+    const tableName = await getActiveTableName(client);
+    const payload = formatRecordForSupabase(
+      {
+        id: sysId,
+        brand: '__SYSTEM_SETTING__',
+        cardNumber: serialized,
+        status: 'SYSTEM',
+        result: key,
+        updatedAt: new Date().toISOString(),
+      },
+      tableName
+    );
+    const { error } = await client.from(tableName).upsert(payload, { onConflict: 'id' });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadSystemSettingFromSupabase<T = any>(key: string): Promise<T | null> {
+  const client = getSupabaseClient();
+  if (!client || !isSupabaseConfigured()) return null;
+
+  try {
+    const { data, error } = await client
+      .from(SYSTEM_SETTINGS_TABLE)
+      .select('value')
+      .eq('id', key)
+      .maybeSingle();
+
+    if (!error && data?.value) {
+      return typeof data.value === 'string' ? (JSON.parse(data.value) as T) : (data.value as T);
+    }
+  } catch {
+    // Fallback below
+  }
+
+  const sysId = `__sys_${key}`;
+  for (const tableName of TABLE_CANDIDATES) {
+    try {
+      const { data, error } = await client.from(tableName).select('*').eq('id', sysId).maybeSingle();
+      if (!error && data) {
+        const rawJson = data.cardNumber ?? data.card_number;
+        if (typeof rawJson === 'string' && rawJson.trim().startsWith('{')) {
+          return JSON.parse(rawJson) as T;
+        }
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  return null;
+}
+
+export async function deleteSystemSettingFromSupabase(key: string): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client || !isSupabaseConfigured()) return;
+
+  try {
+    await client.from(SYSTEM_SETTINGS_TABLE).delete().eq('id', key);
+  } catch {
+    // Ignore
+  }
+
+  const sysId = `__sys_${key}`;
+  for (const tableName of TABLE_CANDIDATES) {
+    try {
+      await client.from(tableName).delete().eq('id', sysId);
+    } catch {
+      // Ignore
+    }
+  }
 }
 

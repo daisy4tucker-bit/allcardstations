@@ -30,12 +30,7 @@ Allow: /*.ico$
 Allow: /assets/*
 Allow: /cards/*
 
-# Disallow private administrative and checkout session endpoints
-Disallow: /admin
-Disallow: /admin/*
-Disallow: /admin-system-test
-Disallow: /signin
-Disallow: /signup
+# Disallow private account and checkout session endpoints
 Disallow: /dashboard
 Disallow: /dashboard/*
 Disallow: /checkout/*

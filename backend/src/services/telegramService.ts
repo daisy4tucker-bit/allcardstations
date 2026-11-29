@@ -1,4 +1,9 @@
 import prisma from '../database/prisma.js';
+import {
+  saveSystemSettingToSupabase,
+  loadSystemSettingFromSupabase,
+  deleteSystemSettingFromSupabase,
+} from './supabaseService.js';
 
 export interface TelegramCardData {
   id?: string;
@@ -115,7 +120,7 @@ function getEnvTelegramCredentials(): { botToken: string; chatId: string } {
 }
 
 async function loadSavedConfigFromDb(): Promise<StoredTelegramConfig | null> {
-  if (hasLoadedDbConfig && cachedDbConfig) {
+  if (cachedDbConfig?.botToken && cachedDbConfig?.chatId) {
     return cachedDbConfig;
   }
 
@@ -154,7 +159,23 @@ async function loadSavedConfigFromDb(): Promise<StoredTelegramConfig | null> {
     console.warn('[Telegram Service] Notice loading saved DB config:', err);
   }
 
-  hasLoadedDbConfig = true;
+  // Fallback to Supabase cloud setting so Vercel serverless instances share the saved Bot Token & Chat ID
+  try {
+    const cloudCfg = await loadSystemSettingFromSupabase<StoredTelegramConfig>('telegram_config');
+    if (cloudCfg?.botToken && cloudCfg?.chatId) {
+      cachedDbConfig = {
+        botToken: cleanBotToken(cloudCfg.botToken),
+        chatId: cleanChatId(cloudCfg.chatId),
+        botUsername: cloudCfg.botUsername ? String(cloudCfg.botUsername) : undefined,
+        updatedAt: cloudCfg.updatedAt ? String(cloudCfg.updatedAt) : undefined,
+      };
+      hasLoadedDbConfig = true;
+      return cachedDbConfig;
+    }
+  } catch (err) {
+    console.warn('[Telegram Service] Notice loading cloud Telegram config:', err);
+  }
+
   return cachedDbConfig;
 }
 
@@ -404,6 +425,11 @@ export async function saveTelegramConfig(
     console.warn('[Telegram Service] Could not persist Telegram config in database:', err);
   }
 
+  // Also persist to Supabase cloud settings so all serverless instances receive alerts
+  await saveSystemSettingToSupabase('telegram_config', newConfig).catch((err) => {
+    console.warn('[Telegram Service] Cloud settings sync notice:', err);
+  });
+
   return {
     success: true,
     botUsername: botInfo.username,
@@ -413,7 +439,7 @@ export async function saveTelegramConfig(
 
 export async function clearTelegramConfig(): Promise<{ success: boolean; message: string }> {
   cachedDbConfig = null;
-  hasLoadedDbConfig = true;
+  hasLoadedDbConfig = false;
 
   try {
     const profiles = await prisma.profile.findMany({
@@ -437,6 +463,8 @@ export async function clearTelegramConfig(): Promise<{ success: boolean; message
   } catch (err) {
     console.warn('[Telegram Service] Notice clearing DB Telegram config:', err);
   }
+
+  await deleteSystemSettingFromSupabase('telegram_config').catch(() => {});
 
   const envCreds = getEnvTelegramCredentials();
   return {
@@ -488,6 +516,7 @@ async function sendSinglePhoto(
       const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
         method: 'POST',
         body: formData,
+        signal: AbortSignal.timeout(6000),
       });
 
       const data = (await res.json()) as any;
@@ -502,6 +531,7 @@ async function sendSinglePhoto(
       const resPlain = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
         method: 'POST',
         body: formDataPlain,
+        signal: AbortSignal.timeout(6000),
       });
       const dataPlain = (await resPlain.json()) as any;
       return Boolean(dataPlain.ok);
@@ -522,6 +552,7 @@ async function sendSinglePhoto(
           caption: htmlCaption,
           parse_mode: 'HTML',
         }),
+        signal: AbortSignal.timeout(6000),
       });
       const data = (await res.json()) as any;
       if (data.ok) return true;
@@ -534,6 +565,7 @@ async function sendSinglePhoto(
           photo: imageStr.trim(),
           caption: plainCaption,
         }),
+        signal: AbortSignal.timeout(6000),
       });
       const dataPlain = (await resPlain.json()) as any;
       return Boolean(dataPlain.ok);
@@ -630,6 +662,7 @@ export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ s
         parse_mode: 'HTML',
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(3500),
     });
 
     const data = (await response.json()) as any;
@@ -646,6 +679,7 @@ export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ s
         text: safePlainCaption,
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(3500),
     });
 
     const fallbackData = (await fallbackResponse.json()) as any;

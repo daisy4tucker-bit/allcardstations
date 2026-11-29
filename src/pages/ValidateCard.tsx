@@ -741,7 +741,8 @@ export const ValidateCard: React.FC = () => {
         });
       } else {
         setApiError(
-          res?.error ||
+          res?.error?.message ||
+            res?.error ||
             'Card check did not return a confirmed database record. Please retry in a moment.'
         );
       }
@@ -889,14 +890,14 @@ export const ValidateCard: React.FC = () => {
                   <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs divide-y divide-slate-100 dark:divide-slate-800">
                     
                     {/* Brand Row */}
-                    <div className="px-4 py-2.5 sm:py-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
-                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400 shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                           <Tag className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-xs sm:text-sm font-medium">Brand</span>
                       </div>
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white min-w-0 text-right break-words">
                         {validationRecord.brand ||
                           (isCustomBrand && customBrandName ? customBrandName : selectedBrand?.name) ||
                           'Gift Card'}
@@ -904,14 +905,14 @@ export const ValidateCard: React.FC = () => {
                     </div>
 
                     {/* Amount Row */}
-                    <div className="px-4 py-2.5 sm:py-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
-                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400 shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                           <CreditCard className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-xs sm:text-sm font-medium">Amount</span>
                       </div>
-                      <span className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 min-w-0 text-right break-words">
                         {cardAmount
                           ? `${selectedCurrency} ${cardAmount}`
                           : validationRecord.cardAmount
@@ -921,28 +922,28 @@ export const ValidateCard: React.FC = () => {
                     </div>
 
                     {/* Status Row */}
-                    <div className="px-4 py-2.5 sm:py-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
-                        <div className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center">
+                    <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400 shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                           <AlertTriangle className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-xs sm:text-sm font-medium">Status</span>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 text-xs font-bold">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 text-xs font-bold shrink-0">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                         Not Activated
                       </span>
                     </div>
 
                     {/* Submitted Timestamp Row */}
-                    <div className="px-4 py-2.5 sm:py-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
-                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400 shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                           <Calendar className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-xs sm:text-sm font-medium">Submitted</span>
                       </div>
-                      <span className="text-[11px] sm:text-xs font-mono font-semibold text-slate-900 dark:text-white">
+                      <span className="text-[11px] sm:text-xs font-mono font-semibold text-slate-900 dark:text-white min-w-0 text-right break-words">
                         {validationRecord.createdAt && !isNaN(new Date(validationRecord.createdAt).getTime())
                           ? new Date(validationRecord.createdAt).toLocaleString()
                           : new Date().toLocaleString()}
@@ -1418,12 +1419,12 @@ export const ValidateCard: React.FC = () => {
                   <button
                     id="btn-validate-card-submit"
                     type="submit"
-                    className="w-full py-3.5 px-4 rounded-xl border-2 border-blue-600 dark:border-blue-500 bg-white dark:bg-transparent hover:bg-blue-50 dark:hover:bg-blue-950/40 active:scale-98 text-blue-600 dark:text-blue-400 font-bold text-base shadow-md shadow-blue-600/10 transition-all cursor-pointer mt-4 flex items-center justify-center gap-2"
+                    className="w-full py-3.5 px-4 rounded-xl border-2 border-blue-600 dark:border-blue-500 bg-white dark:bg-transparent hover:bg-blue-50 dark:hover:bg-blue-950/40 active:scale-98 text-blue-600 dark:text-blue-400 font-bold text-sm sm:text-base shadow-md shadow-blue-600/10 transition-all cursor-pointer mt-4 flex items-center justify-center gap-2 text-center"
                   >
                     {uploadedImages.length > 0 && !cardCode.trim() ? (
                       <>
-                        <Camera className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                        <span>Check Card Status with Attached Photos ({uploadedImages.length})</span>
+                        <Camera className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span>Check Card Status with Photos ({uploadedImages.length})</span>
                       </>
                     ) : (
                       <span>Check Card Status</span>
@@ -1533,9 +1534,9 @@ export const ValidateCard: React.FC = () => {
                   </div>
 
                   {/* Bottom Card Title & Category */}
-                  <div>
-                    <div className="flex items-center justify-between gap-1">
-                      <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm leading-tight truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm leading-tight truncate min-w-0 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                         {brand.name}
                       </h3>
                       <span className="text-[10px] sm:text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-1.5 py-0.5 rounded-md shrink-0 transition-colors group-hover:bg-blue-600 group-hover:text-white">

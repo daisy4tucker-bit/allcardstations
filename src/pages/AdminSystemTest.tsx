@@ -51,56 +51,11 @@ import {
 } from '../services/adminService';
 import { AdminDataBrowser } from '../components/admin/AdminDataBrowser';
 import { TelegramIntegrationModal } from '../components/admin/TelegramIntegrationModal';
+import { NotFound } from './NotFound';
 
 export const AdminSystemTest: React.FC = () => {
-  const { user, isAuthenticated, isLoading: isAuthLoading, login, logout } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading, logout } = useAuth();
   const navigate = useNavigate();
-
-  // Admin Password Gate State
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
-  const [showAdminPassword, setShowAdminPassword] = useState(false);
-  const [adminPasswordError, setAdminPasswordError] = useState<string | null>(null);
-  const [isVerifyingPassword, setIsVerifyingPassword] = useState(false);
-
-  const handleAdminPasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adminPasswordInput.trim()) {
-      setAdminPasswordError('Please enter your admin password.');
-      return;
-    }
-
-    setIsVerifyingPassword(true);
-    setAdminPasswordError(null);
-
-    const password = adminPasswordInput.trim();
-    let authenticated = false;
-
-    // Verify password against system admin and executive accounts
-    const adminEmails = [
-      'admin@allcardstatus.com',
-      'daisy4tucker@gmail.com',
-      'admin@allcardvault.com',
-      'admin@allcardstation.com',
-    ];
-
-    for (const email of adminEmails) {
-      try {
-        await login({ email, password });
-        authenticated = true;
-        break;
-      } catch {
-        // Continue checking other admin accounts
-      }
-    }
-
-    if (!authenticated) {
-      setAdminPasswordError('Invalid admin password. Access denied.');
-      setIsVerifyingPassword(false);
-    } else {
-      setIsVerifyingPassword(false);
-      setAdminPasswordInput('');
-    }
-  };
 
   const [activeMainTab, setActiveMainTab] = useState<'diagnostics' | 'data-browser'>('data-browser');
   const [diagnostics, setDiagnostics] = useState<SafeSystemHealth | null>(null);
@@ -116,7 +71,7 @@ export const AdminSystemTest: React.FC = () => {
   const [isTelegramModalOpen, setIsTelegramModalOpen] = useState(false);
   const [telegramConfigured, setTelegramConfigured] = useState(false);
 
-  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
+  const isAdmin = isAuthenticated && (user?.role === 'ADMIN' || user?.email?.toLowerCase() === 'daisy4tucker@gmail.com');
 
   const refreshTelegramStatus = useCallback(() => {
     fetch('/api/telegram/status')
@@ -185,114 +140,17 @@ export const AdminSystemTest: React.FC = () => {
     }
   }, [isAuthLoading, isAdmin, loadDiagnostics, refreshTelegramStatus]);
 
-  // --- ACCESS CONTROL: BLOCKED FOR GUESTS & CUSTOMERS ---
+  // --- ACCESS CONTROL: INVISIBLE FOR VISITORS & NON-ADMINS ---
   if (isAuthLoading || (isAdmin && isLoading && !diagnostics)) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-4 animate-pulse">
-          <Activity className="w-7 h-7" />
-        </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Verifying Admin Access...</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
-          Checking cryptographic session signature and role authorization.
-        </p>
+      <div className="min-h-[70vh] flex items-center justify-center p-6">
+        <Loader2 className="w-7 h-7 animate-spin text-slate-400" />
       </div>
     );
   }
 
   if (!isAuthenticated || !isAdmin) {
-    return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
-        <SEO
-          title="Admin Sign In – AllCardStatus"
-          description="Administrative portal restricted to authorized security personnel."
-          canonicalPath="/admin/system-test"
-          noindex={true}
-        />
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl p-6 sm:p-8 animate-in fade-in duration-200">
-          {/* Header Icon + Title matching uploaded screenshot */}
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shadow-md shadow-indigo-600/25">
-              <CreditCard className="w-5 h-5" />
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Admin sign in</h2>
-          </div>
-
-          {/* Password-only challenge form */}
-          <form onSubmit={handleAdminPasswordSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="admin-password-field"
-                  type={showAdminPassword ? 'text' : 'password'}
-                  value={adminPasswordInput}
-                  onChange={(e) => {
-                    setAdminPasswordInput(e.target.value);
-                    if (adminPasswordError) setAdminPasswordError(null);
-                  }}
-                  placeholder="Enter your admin password"
-                  className="w-full px-4 py-3 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/70 focus:border-indigo-500 transition-all text-sm font-medium pr-11 shadow-xs"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowAdminPassword(!showAdminPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 focus:outline-none p-1 cursor-pointer"
-                  tabIndex={-1}
-                  aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {adminPasswordError && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2 animate-in fade-in">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{adminPasswordError}</span>
-              </div>
-            )}
-
-            <button
-              id="btn-admin-signin"
-              type="submit"
-              disabled={isVerifyingPassword}
-              className="w-full py-3.5 px-4 rounded-xl bg-[#818cf8] hover:bg-[#6366f1] active:bg-[#4f46e5] text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-              {isVerifyingPassword ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying...</span>
-                </>
-              ) : (
-                <span>Sign in</span>
-              )}
-            </button>
-
-            {/* Note matching uploaded screenshot */}
-            <div className="pt-2 text-center">
-              <p className="text-xs text-slate-400 dark:text-slate-500 font-normal">
-                CEO and coworker accounts use the same sign-in.
-              </p>
-            </div>
-          </form>
-        </div>
-
-        {/* Back link */}
-        <div className="mt-4 text-center">
-          <Link
-            to="/"
-            className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors inline-flex items-center gap-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Store</span>
-          </Link>
-        </div>
-      </div>
-    );
+    return <NotFound />;
   }
 
   // --- AUTHENTICATED ADMIN DASHBOARD ---
@@ -383,19 +241,19 @@ export const AdminSystemTest: React.FC = () => {
         </div>
 
         {/* PRIMARY VIEW NAVIGATION TABS */}
-        <div className="flex items-center gap-2 p-1.5 bg-slate-200/70 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 w-fit">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-200/70 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800 w-full sm:w-fit max-w-full">
           <button
             type="button"
             onClick={() => setActiveMainTab('data-browser')}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            className={`flex-1 sm:flex-none justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
               activeMainTab === 'data-browser'
                 ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Table className="w-4 h-4" />
-            <span>All Data & Card History</span>
-            <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+            <Table className="w-4 h-4 shrink-0" />
+            <span className="truncate">All Data & Card History</span>
+            <span className="hidden xs:inline-block ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">
               Full Access
             </span>
           </button>
@@ -403,14 +261,14 @@ export const AdminSystemTest: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveMainTab('diagnostics')}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            className={`flex-1 sm:flex-none justify-center px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
               activeMainTab === 'diagnostics'
                 ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Activity className="w-4 h-4" />
-            <span>System Telemetry & Diagnostics</span>
+            <Activity className="w-4 h-4 shrink-0" />
+            <span className="truncate">System Telemetry & Diagnostics</span>
           </button>
         </div>
 
