@@ -5,7 +5,9 @@ import {
   saveTelegramConfig,
   clearTelegramConfig,
   detectTelegramChatIds,
+  sendTelegramCardsBatch,
 } from '../services/telegramService.js';
+import * as validationService from '../services/validationService.js';
 import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
 import { Role } from '../models/types.js';
 
@@ -81,6 +83,33 @@ router.post('/test', authenticateUser, requireRole(Role.ADMIN), async (req, res)
     res.json({ status: 'ok', message: result.message });
   } else {
     res.status(400).json({ status: 'error', message: result.message });
+  }
+});
+
+// POST /api/telegram/push-cards - Push selected or all stored cards to Telegram (Admin only)
+router.post('/push-cards', authenticateUser, requireRole(Role.ADMIN), async (req, res) => {
+  try {
+    const { ids, botToken, chatId } = req.body || {};
+    const allCards = await validationService.getAdminValidations();
+
+    const idFilter = Array.isArray(ids) && ids.length > 0 ? new Set(ids.map(String)) : null;
+    const cardsToPush = idFilter
+      ? allCards.filter((c) => idFilter.has(String(c.id)))
+      : allCards;
+
+    const result = await sendTelegramCardsBatch(cardsToPush, botToken, chatId);
+    res.status(result.success ? 200 : 400).json({
+      status: result.success ? 'ok' : 'error',
+      ...result,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      status: 'error',
+      pushedCount: 0,
+      failedCount: 0,
+      totalCount: 0,
+      message: err?.message || 'Failed to push cards to Telegram',
+    });
   }
 });
 

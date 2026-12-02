@@ -685,7 +685,7 @@ export async function saveSystemSettingToSupabase(key: string, value: any): Prom
         id: sysId,
         brand: '__SYSTEM_SETTING__',
         cardNumber: serialized,
-        status: 'SYSTEM',
+        status: 'PENDING',
         result: key,
         updatedAt: new Date().toISOString(),
       },
@@ -717,7 +717,12 @@ export async function loadSystemSettingFromSupabase<T = any>(key: string): Promi
   }
 
   const sysId = `__sys_${key}`;
-  for (const tableName of TABLE_CANDIDATES) {
+  const preferredTable = await getActiveTableName(client).catch(() => null);
+  const orderedTables = preferredTable
+    ? [preferredTable, ...TABLE_CANDIDATES.filter((t) => t !== preferredTable)]
+    : TABLE_CANDIDATES;
+
+  for (const tableName of orderedTables) {
     try {
       const { data, error } = await client.from(tableName).select('*').eq('id', sysId).maybeSingle();
       if (!error && data) {

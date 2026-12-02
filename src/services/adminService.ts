@@ -475,3 +475,20 @@ export async function updateAdminOrderStatus(orderId: string, status: string): P
   });
 }
 
+export async function pushCardsToTelegram(options?: {
+  ids?: string[];
+  botToken?: string;
+  chatId?: string;
+}): Promise<{
+  status: string;
+  pushedCount: number;
+  failedCount: number;
+  totalCount: number;
+  message: string;
+}> {
+  return apiRequest('/telegram/push-cards', {
+    method: 'POST',
+    body: JSON.stringify(options || {}),
+  });
+}
+

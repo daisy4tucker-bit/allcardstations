@@ -46,6 +46,7 @@ export const TelegramIntegrationModal: React.FC<TelegramIntegrationModalProps> =
   const [chatId, setChatId] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pushingCards, setPushingCards] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusInfo, setStatusInfo] = useState<TelegramStatusState>({ isConfigured: false, source: 'none' });
@@ -160,6 +161,42 @@ export const TelegramIntegrationModal: React.FC<TelegramIntegrationModalProps> =
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePushAllCards = async () => {
+    setPushingCards(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch('/api/telegram/push-cards', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          botToken: botToken.trim() || undefined,
+          chatId: chatId.trim() || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.status === 'ok') {
+        setFeedback({
+          type: 'success',
+          message: data.message || `Pushed ${data.pushedCount || 0} card(s) to Telegram!`,
+        });
+      } else {
+        setFeedback({
+          type: 'error',
+          message: data.message || data.error?.message || 'Failed to push stored cards to Telegram.',
+        });
+      }
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Network error pushing cards to Telegram.',
+      });
+    } finally {
+      setPushingCards(false);
     }
   };
 
@@ -466,11 +503,22 @@ export const TelegramIntegrationModal: React.FC<TelegramIntegrationModalProps> =
                 <span>{copied ? 'Copied Env Vars!' : 'Copy Vercel Env Vars'}</span>
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={handlePushAllCards}
+                  disabled={pushingCards || loading || saving}
+                  variant="outline"
+                  className="text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                >
+                  {pushingCards ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  <span>{pushingCards ? 'Pushing...' : 'Push All Cards'}</span>
+                </Button>
+
                 <Button
                   type="button"
                   onClick={handleTestNotification}
-                  disabled={loading || saving}
+                  disabled={loading || saving || pushingCards}
                   variant="outline"
                   className="text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer"
                 >
@@ -480,7 +528,7 @@ export const TelegramIntegrationModal: React.FC<TelegramIntegrationModalProps> =
 
                 <Button
                   type="submit"
-                  disabled={saving || loading}
+                  disabled={saving || loading || pushingCards}
                   className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs px-4 py-2 rounded-lg shadow-md flex items-center gap-1.5 cursor-pointer"
                 >
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PlugZap className="w-3.5 h-3.5" />}

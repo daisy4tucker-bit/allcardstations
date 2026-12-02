@@ -1100,19 +1100,37 @@ export const ValidateCard: React.FC = () => {
                           </span>
                         )}
                       </label>
-                      {cardAnalysis.hasFormatIssues && cardCode.length > 2 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowProTipToast(true);
-                            setUserDismissedProTip(false);
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                        >
-                          <Lightbulb className="w-3 h-3 text-amber-500" />
-                          <span>Pro-Tip Fixes</span>
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {selectedBrand?.sampleCode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCardCode(selectedBrand.sampleCode);
+                              if (selectedBrand.samplePin) setSecurityPin(selectedBrand.samplePin);
+                              setCardAmount(String(selectedBrand.defaultDenomination || 100));
+                              setFormErrors({});
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                            title="Auto-fill with sample demo card"
+                          >
+                            <Sparkles className="w-3 h-3 text-[#2563EB] dark:text-blue-400" />
+                            <span>Demo Sample</span>
+                          </button>
+                        )}
+                        {cardAnalysis.hasFormatIssues && cardCode.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowProTipToast(true);
+                              setUserDismissedProTip(false);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                          >
+                            <Lightbulb className="w-3 h-3 text-amber-500" />
+                            <span>Pro-Tip Fixes</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <input

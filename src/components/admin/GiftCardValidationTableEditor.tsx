@@ -27,6 +27,7 @@ import {
   Info,
   Bot,
   Mail,
+  Send,
 } from 'lucide-react';
 import { TelegramIntegrationModal } from './TelegramIntegrationModal';
 import { EmailIntegrationModal } from './EmailIntegrationModal';
@@ -39,6 +40,7 @@ import {
   clearAllValidationRecords,
   syncValidationsToSupabase,
   getSupabaseSyncStatus,
+  pushCardsToTelegram,
 } from '../../services/adminService';
 
 interface GiftCardValidationTableEditorProps {
@@ -125,6 +127,7 @@ export const GiftCardValidationTableEditor: React.FC<GiftCardValidationTableEdit
   const [copiedSql, setCopiedSql] = useState(false);
 
   const [telegramConfigured, setTelegramConfigured] = useState<boolean>(false);
+  const [isPushingToTelegram, setIsPushingToTelegram] = useState<boolean>(false);
 
   const refreshTelegramStatus = () => {
     fetch('/api/telegram/status')
@@ -449,6 +452,23 @@ END $$;`;
     }
   };
 
+  // Push individual, selected, or all card validations to connected Telegram app
+  const handlePushToTelegram = async (ids?: string[]) => {
+    setIsPushingToTelegram(true);
+    try {
+      const res = await pushCardsToTelegram(ids && ids.length > 0 ? { ids } : {});
+      showFeedback(res.message || `Successfully pushed ${res.pushedCount} card(s) to Telegram.`);
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to push cards to Telegram.';
+      showFeedback(msg, 'error');
+      if (msg.toLowerCase().includes('not configured') || msg.toLowerCase().includes('connect your bot')) {
+        setIsTelegramModalOpen(true);
+      }
+    } finally {
+      setIsPushingToTelegram(false);
+    }
+  };
+
   // Quick Inline Status update
   const handleInlineStatusChange = async (id: string, newStatus: string) => {
     try {
@@ -698,6 +718,22 @@ END $$;`;
               />
             </button>
 
+            {/* Push All Cards to Telegram Button */}
+            <button
+              type="button"
+              onClick={() => handlePushToTelegram()}
+              disabled={isPushingToTelegram || validations.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              title="Push all saved card records to your connected Telegram bot"
+            >
+              {isPushingToTelegram ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+              <span>{isPushingToTelegram ? 'Pushing...' : 'Push Cards to Telegram'}</span>
+            </button>
+
             {/* Email Notification System Button */}
             <button
               type="button"
@@ -901,6 +937,15 @@ END $$;`;
               className="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-bold text-[11px]"
             >
               Mark Invalid
+            </button>
+
+            <button
+              onClick={() => handlePushToTelegram(selectedIds)}
+              disabled={isPushingToTelegram}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-[11px] ml-1 disabled:opacity-50 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{isPushingToTelegram ? 'Pushing...' : 'Push to Telegram'}</span>
             </button>
 
             <button
@@ -1203,6 +1248,15 @@ END $$;`;
                       {visibleColumns.actions && (
                         <td className="py-3 px-3.5 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handlePushToTelegram([v.id])}
+                              disabled={isPushingToTelegram}
+                              className="p-1.5 rounded-lg border border-sky-200 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950 text-sky-600 dark:text-sky-400 cursor-pointer disabled:opacity-50"
+                              title="Push this card to Telegram"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleOpenEditModal(v)}

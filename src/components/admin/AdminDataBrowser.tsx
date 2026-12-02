@@ -25,12 +25,14 @@ import {
   Copy,
   Check,
   Shield,
+  Send,
 } from 'lucide-react';
 import {
   AdminUserData,
   AdminCardHistoryEntry,
   AdminDataBrowserPayload,
   updateAdminOrderStatus,
+  pushCardsToTelegram,
 } from '../../services/adminService';
 import { GiftCardValidationTableEditor } from './GiftCardValidationTableEditor';
 
@@ -68,6 +70,27 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
   const [selectedUserDetail, setSelectedUserDetail] = useState<AdminUserData | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isPushingTelegram, setIsPushingTelegram] = useState(false);
+  const [telegramPushNotice, setTelegramPushNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const handlePushCardsToTelegram = async (ids?: string[]) => {
+    setIsPushingTelegram(true);
+    setTelegramPushNotice(null);
+    try {
+      const res = await pushCardsToTelegram(ids && ids.length > 0 ? { ids } : {});
+      setTelegramPushNotice({
+        type: 'success',
+        text: res.message || `Pushed ${res.pushedCount} card(s) to Telegram.`,
+      });
+    } catch (err: any) {
+      setTelegramPushNotice({
+        type: 'error',
+        text: err?.message || 'Failed to push cards to Telegram. Connect your Telegram Bot first.',
+      });
+    } finally {
+      setIsPushingTelegram(false);
+    }
+  };
 
   const handleCopyText = (text: string, id: string) => {
     navigator.clipboard?.writeText(text);
@@ -766,6 +789,23 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
                 <span>Refresh Data</span>
               </button>
 
+              {activeSubTab === 'card-history' && (
+                <button
+                  type="button"
+                  onClick={() => handlePushCardsToTelegram()}
+                  disabled={isPushingTelegram || (data?.validations?.length || 0) === 0}
+                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+                  title="Push all saved checked cards to your connected Telegram app"
+                >
+                  {isPushingTelegram ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isPushingTelegram ? 'Pushing...' : 'Push Cards to Telegram'}</span>
+                </button>
+              )}
+
               {activeSubTab !== 'validations' && (
                 <button
                   type="button"
@@ -778,6 +818,25 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
               )}
             </div>
           </div>
+
+          {telegramPushNotice && activeSubTab === 'card-history' && (
+            <div
+              className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+                telegramPushNotice.type === 'success'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              <span>{telegramPushNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setTelegramPushNotice(null)}
+                className="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Search and Filters Bar */}
           {activeSubTab !== 'validations' && (
@@ -1085,14 +1144,28 @@ export const AdminDataBrowser: React.FC<AdminDataBrowserProps> = ({
                         </td>
 
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedHistoryEntry(item)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/60 text-slate-700 hover:text-[#2563EB] dark:text-slate-200 dark:hover:text-blue-300 text-[11px] font-bold transition-colors cursor-pointer"
-                          >
-                            <Info className="w-3.5 h-3.5" />
-                            <span>Details</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            {isValidation && (
+                              <button
+                                type="button"
+                                onClick={() => handlePushCardsToTelegram([item.sourceId])}
+                                disabled={isPushingTelegram}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                title="Push this card to your Telegram app"
+                              >
+                                <Send className="w-3 h-3" />
+                                <span>Push</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setSelectedHistoryEntry(item)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/60 text-slate-700 hover:text-[#2563EB] dark:text-slate-200 dark:hover:text-blue-300 text-[11px] font-bold transition-colors cursor-pointer"
+                            >
+                              <Info className="w-3.5 h-3.5" />
+                              <span>Details</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
