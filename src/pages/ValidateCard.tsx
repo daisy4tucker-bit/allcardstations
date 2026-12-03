@@ -13,7 +13,6 @@ import {
   Printer, 
   RotateCcw, 
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   HelpCircle,
   Zap,
@@ -21,9 +20,7 @@ import {
   Camera,
   Layers,
   FileCheck,
-  Lightbulb,
   AlertTriangle,
-  Wand2,
   Tag,
   CreditCard,
   Calendar,
@@ -39,8 +36,6 @@ import { openTawkChat } from '../components/common/TawkToChat';
 import { ValidationProgressBar } from '../components/validation/ValidationProgressBar';
 import { WhereIsMyCodeModal } from '../components/validation/WhereIsMyCodeModal';
 import { ScanGiftCardModal } from '../components/validation/ScanGiftCardModal';
-import { ValidationProTipToast } from '../components/validation/ValidationProTipToast';
-import { analyzeCardFormat } from '../utils/cardFormatChecker';
 import { Button } from '../components/ui/Button';
 import { GIFT_CARDS } from '../data/brands';
 import { apiRequest } from '../services/api';
@@ -378,10 +373,6 @@ export const ValidateCard: React.FC = () => {
   const [formErrors, setFormErrors] = useState<{ code?: string; pin?: string; brand?: string; cvv?: string }>({});
   const [copiedCertId, setCopiedCertId] = useState(false);
 
-  // Pro-Tip floating state
-  const [showProTipToast, setShowProTipToast] = useState(false);
-  const [userDismissedProTip, setUserDismissedProTip] = useState(false);
-
   // Active brand requirement rules
   const activeRequirement: CardValidationRequirement = useMemo(() => {
     if (isCustomBrand) {
@@ -411,16 +402,6 @@ export const ValidateCard: React.FC = () => {
     if (!selectedBrand) return getBrandRequirement('generic');
     return getBrandRequirement(selectedBrand.id);
   }, [selectedBrand, isCustomBrand]);
-
-  // Real-time card format analysis
-  const cardAnalysis = useMemo(() => {
-    return analyzeCardFormat(
-      cardCode,
-      securityPin,
-      selectedBrand?.id || 'generic',
-      selectedCurrency
-    );
-  }, [cardCode, securityPin, selectedBrand, selectedCurrency]);
 
   // Synchronize with URL query parameter
   useEffect(() => {
@@ -531,8 +512,6 @@ export const ValidateCard: React.FC = () => {
     setIsValidating(false);
     setVerificationResult(null);
     setValidationRecord(null);
-    setShowProTipToast(false);
-    setUserDismissedProTip(false);
     
     // Update URL param in real-time
     setSearchParams({ card: brand.id });
@@ -562,8 +541,6 @@ export const ValidateCard: React.FC = () => {
     setIsValidating(false);
     setVerificationResult(null);
     setValidationRecord(null);
-    setShowProTipToast(false);
-    setUserDismissedProTip(false);
 
     // Update URL param in real-time
     setSearchParams({ card: 'custom' });
@@ -576,8 +553,6 @@ export const ValidateCard: React.FC = () => {
     setIsValidating(false);
     setVerificationResult(null);
     setFormErrors({});
-    setShowProTipToast(false);
-    setUserDismissedProTip(false);
     setUploadedImages([]);
     
     // Clear URL param
@@ -627,24 +602,6 @@ export const ValidateCard: React.FC = () => {
     setCardAmount('0.00');
     setUploadedImages([]);
     setFormErrors({});
-    setShowProTipToast(false);
-    setUserDismissedProTip(false);
-  };
-
-  const handleApplyCleanedCode = (cleanCode: string) => {
-    setCardCode(cleanCode);
-    setFormErrors((prev) => ({ ...prev, code: undefined }));
-    setTimeout(() => {
-      const recheck = analyzeCardFormat(
-        cleanCode,
-        securityPin,
-        selectedBrand?.id || 'generic',
-        selectedCurrency
-      );
-      if (!recheck.hasFormatIssues) {
-        setShowProTipToast(false);
-      }
-    }, 400);
   };
 
   const handleSubmitValidation = async (e: React.FormEvent) => {
@@ -652,25 +609,11 @@ export const ValidateCard: React.FC = () => {
     const errors: { code?: string; pin?: string; brand?: string; cvv?: string } = {};
     const hasImages = uploadedImages.length > 0;
 
-    const analysis = analyzeCardFormat(
-      cardCode,
-      securityPin,
-      selectedBrand?.id || 'generic',
-      selectedCurrency
-    );
-
     // If isCustomBrand is true, allow flexible session validation without blocking format errors
     if (!isCustomBrand) {
       // If no photos are attached, require redemption code / card number
       if (!cardCode.trim() && !hasImages) {
         errors.code = 'Please enter a valid gift card claim code or attach card photos.';
-        setShowProTipToast(true);
-        setUserDismissedProTip(false);
-      } else if (cardCode.trim() && analysis.hasFormatIssues && !hasImages) {
-        const topIssue = analysis.issues[0];
-        errors.code = `${topIssue.title} — ${topIssue.suggestion}`;
-        setShowProTipToast(true);
-        setUserDismissedProTip(false);
       }
 
       // Only strictly enforce PIN if no images are attached
@@ -699,7 +642,6 @@ export const ValidateCard: React.FC = () => {
 
     setFormErrors({});
     setApiError(null);
-    setShowProTipToast(false);
     setIsValidating(true);
 
     try {
@@ -1091,7 +1033,7 @@ export const ValidateCard: React.FC = () => {
 
                   {/* Redemption Code / Card Number Input */}
                   <div>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="mb-1">
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-400">
                         <span>{activeRequirement.codeLabel}</span>
                         {uploadedImages.length > 0 && (
@@ -1100,37 +1042,6 @@ export const ValidateCard: React.FC = () => {
                           </span>
                         )}
                       </label>
-                      <div className="flex items-center gap-2">
-                        {selectedBrand?.sampleCode && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCardCode(selectedBrand.sampleCode);
-                              if (selectedBrand.samplePin) setSecurityPin(selectedBrand.samplePin);
-                              setCardAmount(String(selectedBrand.defaultDenomination || 100));
-                              setFormErrors({});
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
-                            title="Auto-fill with sample demo card"
-                          >
-                            <Sparkles className="w-3 h-3 text-[#2563EB] dark:text-blue-400" />
-                            <span>Demo Sample</span>
-                          </button>
-                        )}
-                        {cardAnalysis.hasFormatIssues && cardCode.length > 2 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowProTipToast(true);
-                              setUserDismissedProTip(false);
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                          >
-                            <Lightbulb className="w-3 h-3 text-amber-500" />
-                            <span>Pro-Tip Fixes</span>
-                          </button>
-                        )}
-                      </div>
                     </div>
 
                     <input
@@ -1143,49 +1054,10 @@ export const ValidateCard: React.FC = () => {
                         setCardCode(val);
                         if (formErrors.code) setFormErrors((prev) => ({ ...prev, code: undefined }));
                       }}
-                      onBlur={() => {
-                        if (cardCode.trim().length > 3 && cardAnalysis.hasFormatIssues && !userDismissedProTip) {
-                          setShowProTipToast(true);
-                        }
-                      }}
                       className={`w-full px-4 py-3 font-mono uppercase rounded-xl bg-slate-50/80 dark:bg-slate-800/80 border text-sm text-slate-900 dark:text-white tracking-wide focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                         formErrors.code ? 'border-red-500 ring-1 ring-red-500/20' : 'border-slate-200 dark:border-slate-700'
                       }`}
                     />
-
-                    {/* Format Alert & Quick-Clean Banner if invalid format detected */}
-                    {cardCode.trim().length > 2 && cardAnalysis.hasFormatIssues && (
-                      <div className="mt-2 p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 flex items-center justify-between gap-2 text-xs animate-in fade-in">
-                        <div className="flex items-center gap-1.5 min-w-0 text-amber-800 dark:text-amber-300">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                          <span className="truncate text-[11.5px] font-medium">
-                            {cardAnalysis.issues[0]?.title || 'Format issue detected'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {cardAnalysis.cleanedCode && (
-                            <button
-                              type="button"
-                              onClick={() => handleApplyCleanedCode(cardAnalysis.cleanedCode)}
-                              className="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
-                            >
-                              <Wand2 className="w-3 h-3" />
-                              <span>Auto-Fix</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowProTipToast(true);
-                              setUserDismissedProTip(false);
-                            }}
-                            className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 underline cursor-pointer"
-                          >
-                            Tips
-                          </button>
-                        </div>
-                      </div>
-                    )}
 
                     {formErrors.code ? (
                       <p className="text-xs text-red-500 mt-1.5 font-medium flex items-center gap-1">
@@ -1335,7 +1207,7 @@ export const ValidateCard: React.FC = () => {
                     </div>
                   )}
 
-                  {/* NEED HELP? (WHERE IS MY CODE & SCAN CARD INSTEAD & PRO-TIPS) */}
+                  {/* NEED HELP? (WHERE IS MY CODE & SCAN CARD INSTEAD) */}
                   <div className="pt-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="text-slate-400 font-medium mr-1">Need help?</span>
@@ -1366,22 +1238,6 @@ export const ValidateCard: React.FC = () => {
                             ? `Scan / Manage Photos (${uploadedImages.length}/3)`
                             : 'Scan card instead'}
                         </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowProTipToast(true);
-                          setUserDismissedProTip(false);
-                        }}
-                        className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1 transition-colors cursor-pointer ${
-                          cardAnalysis.hasFormatIssues
-                            ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-800 ring-1 ring-amber-400/50'
-                            : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-                        <span>Pro-Tips {cardAnalysis.hasFormatIssues ? `(${cardAnalysis.issues.length})` : ''}</span>
                       </button>
                     </div>
 
@@ -1624,24 +1480,6 @@ export const ValidateCard: React.FC = () => {
         initialImages={uploadedImages}
         onApplyData={handleScanAppliedData}
       />
-
-      {/* FLOATING PRO-TIP TOAST COMPONENT */}
-      {showProTipToast && (
-        <ValidationProTipToast
-          analysis={cardAnalysis}
-          brandName={selectedBrand?.name || 'Gift Card'}
-          brandId={selectedBrand?.id || 'generic'}
-          currentCode={cardCode}
-          currentCurrency={selectedCurrency}
-          onApplyCleanedCode={handleApplyCleanedCode}
-          onOpenWhereIsMyCode={() => setIsWhereIsMyCodeOpen(true)}
-          onSelectCurrency={(curr) => setSelectedCurrency(curr)}
-          onClose={() => {
-            setShowProTipToast(false);
-            setUserDismissedProTip(true);
-          }}
-        />
-      )}
 
       {/* FULLSCREEN IMAGE LIGHTBOX PREVIEW */}
       {previewLightboxImage && (

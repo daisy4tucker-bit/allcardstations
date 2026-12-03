@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Info, ShieldAlert, KeyRound, Hash, HelpCircle, CheckCircle } from 'lucide-react';
+import { Sparkles, Info, ShieldAlert, KeyRound, Hash, CheckCircle } from 'lucide-react';
 import { CardValidationRequirement } from '../../data/cardValidationRequirements';
 
 interface BrandCardRequirementBannerProps {
@@ -101,23 +101,6 @@ export const BrandCardRequirementBanner: React.FC<BrandCardRequirementBannerProp
           {requirement.codeRegexDescription}
         </p>
       </div>
-
-      {/* Verification Tips */}
-      {requirement.quickCheckTips && requirement.quickCheckTips.length > 0 && (
-        <div className="space-y-1 pt-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-            <HelpCircle className="h-3 w-3" /> Quick Authentication Tips
-          </span>
-          <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
-            {requirement.quickCheckTips.map((tip, idx) => (
-              <li key={idx} className="flex items-start gap-1.5 leading-snug">
-                <span className="text-indigo-500 font-bold">•</span>
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 };
