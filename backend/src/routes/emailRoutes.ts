@@ -1,8 +1,10 @@
 import { Router, Request, Response } from 'express';
-import { 
-  sendTestEmailNotification, 
-  isEmailNotificationsEnabled, 
-  setEmailNotificationsEnabled 
+import {
+  getEmailConfig,
+  sendTestEmailNotification,
+  isEmailNotificationsEnabled,
+  setEmailNotificationsEnabled,
+  setAdminNotificationEmail,
 } from '../services/emailService.js';
 
 const router = Router();
@@ -12,9 +14,7 @@ const router = Router();
  * Returns current admin email notification configuration status.
  */
 router.get('/status', (req: Request, res: Response) => {
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'daisy4tucker@gmail.com';
-  const smtpHost = process.env.SMTP_HOST?.trim();
-  const isSmtpConfigured = Boolean(smtpHost && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const { adminEmail, smtpHost, smtpPort, smtpUser, isSmtpConfigured } = getEmailConfig();
   const enabled = isEmailNotificationsEnabled();
 
   res.json({
@@ -22,21 +22,32 @@ router.get('/status', (req: Request, res: Response) => {
     enabled,
     adminEmail,
     isSmtpConfigured,
-    smtpHost: smtpHost || 'Not Set (Using Server Console Notification Logs)',
-    deliveryMode: !enabled ? 'DISABLED (Notifications Turned Off)' : isSmtpConfigured ? 'Direct SMTP Delivery' : 'Server Log Fallback',
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    deliveryMode: !enabled
+      ? 'DISABLED (Notifications Turned Off)'
+      : isSmtpConfigured
+        ? `Direct SMTP Delivery (${smtpHost})`
+        : `Server Log Fallback (${smtpHost}:${smtpPort} waiting for SMTP_PASS)`,
   });
 });
 
 /**
  * POST /api/email/toggle
- * Enable or disable admin email notifications.
+ * Enable or disable admin email notifications (and optionally update recipient email).
  */
 router.post('/toggle', (req: Request, res: Response) => {
-  const { enabled } = req.body;
-  const newStatus = setEmailNotificationsEnabled(Boolean(enabled));
+  const { enabled, adminEmail } = req.body;
+  const newStatus = enabled !== undefined ? setEmailNotificationsEnabled(Boolean(enabled)) : isEmailNotificationsEnabled();
+  const updatedEmail = typeof adminEmail === 'string' && adminEmail.trim()
+    ? setAdminNotificationEmail(adminEmail)
+    : getEmailConfig().adminEmail;
+
   res.json({
     status: 'ok',
     enabled: newStatus,
+    adminEmail: updatedEmail,
     message: newStatus ? 'Admin email notifications enabled.' : 'Admin email notifications disabled.',
   });
 });

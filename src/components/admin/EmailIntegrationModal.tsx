@@ -8,12 +8,14 @@ interface EmailIntegrationModalProps {
 }
 
 export const EmailIntegrationModal: React.FC<EmailIntegrationModalProps> = ({ isOpen, onClose }) => {
-  const [recipientEmail, setRecipientEmail] = useState('daisy4tucker@gmail.com');
-  const [isEnabled, setIsEnabled] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('willybri99@gmail.com');
+  const [isEnabled, setIsEnabled] = useState(true);
   const [statusInfo, setStatusInfo] = useState<{
     adminEmail?: string;
     isSmtpConfigured?: boolean;
     smtpHost?: string;
+    smtpPort?: number;
+    smtpUser?: string;
     deliveryMode?: string;
     enabled?: boolean;
   } | null>(null);
@@ -44,13 +46,15 @@ export const EmailIntegrationModal: React.FC<EmailIntegrationModalProps> = ({ is
       }
     } catch {
       setStatusInfo({
-        adminEmail: 'daisy4tucker@gmail.com',
+        adminEmail: 'willybri99@gmail.com',
         isSmtpConfigured: false,
-        smtpHost: 'Server Log Fallback Mode',
-        deliveryMode: 'DISABLED',
-        enabled: false,
+        smtpHost: 'smtp.gmail.com',
+        smtpPort: 587,
+        smtpUser: 'willybri99@gmail.com',
+        deliveryMode: 'Server Log Fallback Mode',
+        enabled: true,
       });
-      setIsEnabled(false);
+      setIsEnabled(true);
     }
   };
 
@@ -183,7 +187,7 @@ export const EmailIntegrationModal: React.FC<EmailIntegrationModalProps> = ({ is
                   type="email"
                   value={recipientEmail}
                   onChange={(e) => setRecipientEmail(e.target.value)}
-                  placeholder="daisy4tucker@gmail.com"
+                  placeholder="willybri99@gmail.com"
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium text-xs focus:ring-2 focus:ring-[#2563EB] focus:outline-none"
                 />
@@ -236,14 +240,15 @@ export const EmailIntegrationModal: React.FC<EmailIntegrationModalProps> = ({ is
               <span>Optional SMTP Setup for Direct Inbox Delivery</span>
             </div>
             <p className="text-[11.5px] text-slate-500 leading-relaxed">
-              By default, all card validations automatically write structured email logs into your server console. To receive direct inbox delivery via Gmail or custom SMTP, add these environment variables in Render:
+              Admin alerts and SMTP sender defaults are configured for <strong>willybri99@gmail.com</strong> (<code className="font-mono">smtp.gmail.com:587</code>). To enable direct inbox delivery, set <code className="font-mono">SMTP_PASS</code> with your 16-letter Google App Password in your environment secrets:
             </p>
             <div className="p-3 bg-slate-900 text-[#86A98D] font-mono text-[11px] rounded-lg overflow-x-auto space-y-1 border border-slate-800">
-              <div>ADMIN_NOTIFICATION_EMAIL=daisy4tucker@gmail.com</div>
+              <div>ADMIN_NOTIFICATION_EMAIL=willybri99@gmail.com</div>
               <div>SMTP_HOST=smtp.gmail.com</div>
               <div>SMTP_PORT=587</div>
-              <div>SMTP_USER=your_email@gmail.com</div>
-              <div>SMTP_PASS=your_app_password</div>
+              <div>SMTP_USER=willybri99@gmail.com</div>
+              <div>SMTP_PASS=your_16_letter_google_app_password</div>
+              <div>SMTP_FROM=&quot;AllCardStatus Alerts&quot; &lt;willybri99@gmail.com&gt;</div>
             </div>
           </div>
 

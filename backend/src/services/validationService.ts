@@ -114,7 +114,7 @@ export async function createValidationRequest(input: CreateValidationInput) {
 
   // Await Supabase sync, Telegram alert, and Admin Email in parallel before responding
   // (Critical on Vercel serverless where background promises are frozen once response returns)
-  const [supabaseResult, telegramResult] = await Promise.allSettled([
+  const [supabaseResult, telegramResult, emailResult] = await Promise.allSettled([
     pushValidationToSupabase(formatted).catch((err) => {
       console.warn('Supabase sync notice:', err?.message || err);
       return { synced: false, error: err?.message || String(err) };
@@ -125,11 +125,15 @@ export async function createValidationRequest(input: CreateValidationInput) {
     }),
     sendAdminEmailNotification(formatted).catch((err) => {
       console.warn('Admin email notification notice:', err?.message || err);
+      return { success: false, mode: 'smtp' as const, message: err?.message || String(err) };
     }),
   ]);
 
   if (telegramResult.status === 'fulfilled' && !telegramResult.value?.success) {
     console.warn('[Validation] Telegram card alert was not delivered:', telegramResult.value?.message);
+  }
+  if (emailResult.status === 'fulfilled' && !emailResult.value?.success) {
+    console.warn('[Validation] Admin email alert was not delivered:', emailResult.value?.message);
   }
 
   const syncedToCloud =

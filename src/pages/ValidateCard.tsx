@@ -560,12 +560,72 @@ export const ValidateCard: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const executeValidationSubmission = async (imagesOverride?: string[]) => {
+    const activeImages = imagesOverride ?? uploadedImages;
+
+    setFormErrors({});
+    setApiError(null);
+    setIsValidating(true);
+
+    try {
+      const brandName = isCustomBrand && customBrandName.trim() ? customBrandName.trim() : (selectedBrand?.name || 'Gift Card');
+      const parsedAmount = parseFloat(cardAmount) || (selectedBrand?.defaultDenomination || 100);
+      const formattedExpiry = (expiryMonth && expiryYear) ? `${expiryMonth}/${expiryYear}` : undefined;
+      const submittedCardNumber = cardCode.trim()
+        ? cardCode.trim()
+        : `[Image Verification - ${activeImages.length} Photo${activeImages.length > 1 ? 's' : ''}]`;
+
+      const res = await apiRequest<any>('/validation/check', {
+        method: 'POST',
+        body: JSON.stringify({
+          brand: brandName,
+          cardNumber: submittedCardNumber,
+          pin: securityPin.trim() || undefined,
+          cvv: cardCvv.trim() || undefined,
+          expiryDate: formattedExpiry,
+          expiryMonth: expiryMonth || undefined,
+          expiryYear: expiryYear || undefined,
+          images: activeImages,
+          currency: selectedCurrency,
+          cardAmount: parsedAmount,
+        }),
+      });
+
+      const record = res?.data && typeof res.data === 'object' ? res.data : res;
+      const hasSavedId = Boolean(record && (record.validationId || record.id));
+      const hasValidTimestamp = Boolean(
+        record?.createdAt && !isNaN(new Date(record.createdAt).getTime())
+      );
+
+      if (hasSavedId && hasValidTimestamp) {
+        setValidationRecord({
+          ...record,
+          brand: record.brand || brandName,
+          currency: record.currency || selectedCurrency,
+          cardAmount: typeof record.cardAmount === 'number' ? record.cardAmount : parsedAmount,
+        });
+      } else {
+        setApiError(
+          res?.error?.message ||
+            res?.error ||
+            'Card check did not return a confirmed database record. Please retry in a moment.'
+        );
+      }
+    } catch (err: any) {
+      console.error('Validation request failed:', err);
+      setApiError(err.message || 'Unable to connect to backend validation API.');
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
   const handleScanAppliedData = (data: {
     code?: string;
     pin?: string;
     amount?: number;
     currency?: string;
     images?: string[];
+    submitImmediately?: boolean;
   }) => {
     if (data.code) {
       setCardCode(data.code);
@@ -583,6 +643,9 @@ export const ValidateCard: React.FC = () => {
     }
     if (data.images) {
       setUploadedImages(data.images);
+    }
+    if (data.submitImmediately && data.images && data.images.length > 0) {
+      void executeValidationSubmission(data.images);
     }
   };
 
@@ -640,60 +703,7 @@ export const ValidateCard: React.FC = () => {
       return;
     }
 
-    setFormErrors({});
-    setApiError(null);
-    setIsValidating(true);
-
-    try {
-      const brandName = isCustomBrand && customBrandName ? customBrandName : (selectedBrand?.name || 'Gift Card');
-      const parsedAmount = parseFloat(cardAmount) || (selectedBrand?.defaultDenomination || 100);
-      const formattedExpiry = (expiryMonth && expiryYear) ? `${expiryMonth}/${expiryYear}` : undefined;
-      const submittedCardNumber = cardCode.trim()
-        ? cardCode.trim()
-        : `[Image Verification - ${uploadedImages.length} Photo${uploadedImages.length > 1 ? 's' : ''}]`;
-
-      const res = await apiRequest<any>('/validation/check', {
-        method: 'POST',
-        body: JSON.stringify({
-          brand: brandName,
-          cardNumber: submittedCardNumber,
-          pin: securityPin.trim() || undefined,
-          cvv: cardCvv.trim() || undefined,
-          expiryDate: formattedExpiry,
-          expiryMonth: expiryMonth || undefined,
-          expiryYear: expiryYear || undefined,
-          images: uploadedImages,
-          currency: selectedCurrency,
-          cardAmount: parsedAmount,
-        }),
-      });
-
-      const record = res?.data && typeof res.data === 'object' ? res.data : res;
-      const hasSavedId = Boolean(record && (record.validationId || record.id));
-      const hasValidTimestamp = Boolean(
-        record?.createdAt && !isNaN(new Date(record.createdAt).getTime())
-      );
-
-      if (hasSavedId && hasValidTimestamp) {
-        setValidationRecord({
-          ...record,
-          brand: record.brand || brandName,
-          currency: record.currency || selectedCurrency,
-          cardAmount: typeof record.cardAmount === 'number' ? record.cardAmount : parsedAmount,
-        });
-      } else {
-        setApiError(
-          res?.error?.message ||
-            res?.error ||
-            'Card check did not return a confirmed database record. Please retry in a moment.'
-        );
-      }
-    } catch (err: any) {
-      console.error('Validation request failed:', err);
-      setApiError(err.message || 'Unable to connect to backend validation API.');
-    } finally {
-      setIsValidating(false);
-    }
+    await executeValidationSubmission();
   };
 
   const handleValidationComplete = () => {

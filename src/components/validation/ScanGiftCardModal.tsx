@@ -22,11 +22,12 @@ interface ScanGiftCardModalProps {
   brandId: string;
   initialImages?: string[];
   onApplyData: (data: {
-    code: string;
+    code?: string;
     pin?: string;
     amount?: number;
     currency?: string;
     images: string[];
+    submitImmediately?: boolean;
   }) => void;
 }
 
@@ -290,11 +291,8 @@ export const ScanGiftCardModal: React.FC<ScanGiftCardModalProps> = ({
 
   const handleApplyImagesOnly = () => {
     onApplyData({
-      code: '',
-      pin: undefined,
-      amount: 0,
-      currency: 'USD',
       images: uploadedImages,
+      submitImmediately: true,
     });
     handleClose();
   };

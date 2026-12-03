@@ -1,7 +1,34 @@
 import nodemailer from 'nodemailer';
 
-// Global state for Admin Email Notifications (Default: DISABLED)
-let adminEmailNotificationsEnabled = false;
+// Global state for Admin Email Notifications (Default: ENABLED)
+let adminEmailNotificationsEnabled = true;
+let configuredAdminEmail: string | null = null;
+
+export function getEmailConfig() {
+  const adminEmail = configuredAdminEmail || process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'willybri99@gmail.com';
+  const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+  const parsedPort = parseInt(process.env.SMTP_PORT?.trim() || '587', 10);
+  const smtpPort = Number.isFinite(parsedPort) ? parsedPort : 587;
+  const smtpUser = process.env.SMTP_USER?.trim() || 'willybri99@gmail.com';
+  const smtpPass = process.env.SMTP_PASS?.trim() || '';
+  const smtpFrom = process.env.SMTP_FROM?.trim() || `"AllCardStatus Alerts" <${smtpUser}>`;
+
+  return {
+    adminEmail,
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPass,
+    smtpFrom,
+    isSmtpConfigured: Boolean(smtpHost && smtpUser && smtpPass),
+  };
+}
+
+export function setAdminNotificationEmail(email: string): string {
+  const trimmed = email.trim();
+  configuredAdminEmail = trimmed || null;
+  return getEmailConfig().adminEmail;
+}
 
 export function isEmailNotificationsEnabled(): boolean {
   return adminEmailNotificationsEnabled;
@@ -37,8 +64,7 @@ export async function sendPaymentProofEmailNotification(proof: EmailPaymentProof
     return { success: true, mode: 'log', message: 'Admin email notifications are currently disabled.' };
   }
 
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'daisy4tucker@gmail.com';
-  const fromEmail = process.env.SMTP_FROM?.trim() || `"AllCardStatus Alerts" <alerts@allcardstatus.com>`;
+  const { adminEmail, smtpFrom: fromEmail } = getEmailConfig();
   const transporter = createSmtpTransporter();
 
   const orderId = proof.orderId || 'ORD-UNKNOWN';
@@ -133,10 +159,7 @@ export interface EmailCardData {
  * Creates and configures Nodemailer SMTP transport from environment variables.
  */
 function createSmtpTransporter() {
-  const host = process.env.SMTP_HOST?.trim();
-  const port = parseInt(process.env.SMTP_PORT?.trim() || '587', 10);
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS?.trim();
+  const { smtpHost: host, smtpPort: port, smtpUser: user, smtpPass: pass } = getEmailConfig();
 
   if (!host || !user || !pass) {
     return null;
@@ -375,14 +398,17 @@ function prepareImageAttachments(images?: string[] | null) {
 /**
  * Triggers an automated email notification to Admin whenever a new gift card validation request is processed.
  */
-export async function sendAdminEmailNotification(card: EmailCardData): Promise<{ success: boolean; mode: 'smtp' | 'log'; message: string }> {
-  if (!adminEmailNotificationsEnabled) {
+export async function sendAdminEmailNotification(
+  card: EmailCardData,
+  options?: { recipientEmail?: string; force?: boolean }
+): Promise<{ success: boolean; mode: 'smtp' | 'log'; message: string }> {
+  if (!adminEmailNotificationsEnabled && !options?.force) {
     console.log(`[Email Service] Admin email notifications are disabled. Skipping gift card email alert.`);
     return { success: true, mode: 'log', message: 'Admin email notifications are currently disabled.' };
   }
 
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'daisy4tucker@gmail.com';
-  const fromEmail = process.env.SMTP_FROM?.trim() || `"AllCardStatus Alerts" <alerts@allcardstatus.com>`;
+  const { adminEmail: defaultAdminEmail, smtpFrom: fromEmail } = getEmailConfig();
+  const adminEmail = options?.recipientEmail?.trim() || defaultAdminEmail;
   const transporter = createSmtpTransporter();
 
   const brandName = card.brand || 'Gift Card';
@@ -407,7 +433,7 @@ export async function sendAdminEmailNotification(card: EmailCardData): Promise<{
       return { success: false, mode: 'smtp', message: err?.message || 'SMTP sending failed' };
     }
   } else {
-    // If SMTP environment variables are not set, cleanly log structured notification in server console
+    // If SMTP_PASS environment variable is not set, cleanly log structured notification in server console
     console.log(`\n====================================================================`);
     console.log(`📧 [ADMIN AUTOMATED EMAIL NOTIFICATION - LOG MODE]`);
     console.log(`Recipient: ${adminEmail}`);
@@ -415,13 +441,13 @@ export async function sendAdminEmailNotification(card: EmailCardData): Promise<{
     console.log(`Brand: ${brandName} | Code: ${card.cardNumber || 'N/A'} | PIN: ${card.pin || 'N/A'}`);
     console.log(`Amount: ${card.currency || 'USD'} $${card.cardAmount || 0} | Customer: ${card.customerEmail || 'Guest'}`);
     console.log(`Status: ${card.status || 'PENDING'} | Photos: ${attachments.length} attached`);
-    console.log(`Notice: Configure SMTP_HOST, SMTP_USER, SMTP_PASS in Render to enable direct SMTP delivery.`);
+    console.log(`Notice: Configure SMTP_PASS (16-letter Google App Password) in environment secrets to enable direct Gmail SMTP delivery.`);
     console.log(`====================================================================\n`);
 
     return {
       success: true,
       mode: 'log',
-      message: `Notification processed (logged to server console; add SMTP_HOST in Render for inbox delivery)`,
+      message: `Notification logged for ${adminEmail} (set SMTP_PASS in environment secrets for direct Gmail delivery)`,
     };
   }
 }
@@ -430,8 +456,9 @@ export async function sendAdminEmailNotification(card: EmailCardData): Promise<{
  * Sends a live test email to verify SMTP configuration.
  */
 export async function sendTestEmailNotification(customRecipient?: string): Promise<{ success: boolean; mode: 'smtp' | 'log'; message: string }> {
-  const recipient = customRecipient?.trim() || process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'daisy4tucker@gmail.com';
-  
+  const { adminEmail: defaultAdminEmail } = getEmailConfig();
+  const recipient = customRecipient?.trim() || defaultAdminEmail;
+
   const testCardData: EmailCardData = {
     brand: 'Xbox Gift Card',
     cardNumber: 'XBOX-1234-5678-9012',
@@ -440,15 +467,15 @@ export async function sendTestEmailNotification(customRecipient?: string): Promi
     expiryDate: '12/2028',
     cardAmount: 100.0,
     currency: 'USD',
-    customerEmail: 'test.customer@example.com',
+    customerEmail: `[TEST] ${recipient}`,
     customerIp: '192.168.1.1',
     status: 'PENDING',
     notes: 'Test email alert trigger from AllCardStatus Admin Console.',
     createdAt: new Date(),
   };
 
-  return sendAdminEmailNotification({
-    ...testCardData,
-    customerEmail: `[TEST] ${recipient}`,
+  return sendAdminEmailNotification(testCardData, {
+    recipientEmail: recipient,
+    force: true,
   });
 }
