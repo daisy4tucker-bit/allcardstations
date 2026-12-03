@@ -160,8 +160,9 @@ export interface EmailCardData {
  */
 function createSmtpTransporter() {
   const { smtpHost: host, smtpPort: port, smtpUser: user, smtpPass: pass } = getEmailConfig();
+  const normalizedPass = host.toLowerCase().includes('gmail') ? pass.replace(/\s+/g, '') : pass;
 
-  if (!host || !user || !pass) {
+  if (!host || !user || !normalizedPass) {
     return null;
   }
 
@@ -169,9 +170,12 @@ function createSmtpTransporter() {
     host,
     port,
     secure: port === 465, // true for 465, false for 587/other
+    connectionTimeout: 6000,
+    greetingTimeout: 6000,
+    socketTimeout: 8000,
     auth: {
       user,
-      pass,
+      pass: normalizedPass,
     },
     tls: {
       rejectUnauthorized: false, // Prevents self-signed SSL cert issues on cloud platforms

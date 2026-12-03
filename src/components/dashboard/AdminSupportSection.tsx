@@ -332,7 +332,19 @@ export const AdminSupportSection: React.FC = () => {
                             : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-tl-xs shadow-2xs'
                         }`}
                       >
-                        {msg.message}
+                        {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                          <div className={`grid gap-1.5 ${msg.attachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} ${msg.message ? 'mb-2' : ''}`}>
+                            {msg.attachments.map((src, idx) => (
+                              <img
+                                key={`${msg.id}_adm_img_${idx}`}
+                                src={src}
+                                alt={`Attachment ${idx + 1}`}
+                                className="rounded-lg max-h-44 w-full object-cover"
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {msg.message && <div>{msg.message}</div>}
                       </div>
                     </div>
                   );

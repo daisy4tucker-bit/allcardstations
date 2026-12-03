@@ -23,6 +23,8 @@ import { errorHandler } from './backend/src/middleware/errorHandler.js';
 import { runMigrations } from './backend/src/database/migrate.js';
 import { seedDatabase } from './backend/src/database/seed.js';
 import { prisma } from './backend/src/database/prisma.js';
+import { initRealtimeSupportWebSocket, getActiveSupportSocketCount } from './backend/src/services/realtimeSupportWs.js';
+import { syncTelegramSupportReplies } from './backend/src/services/telegramSupportBridge.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -405,9 +407,21 @@ async function startServer() {
   // Global fallback error handler
   app.use(errorHandler);
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 AllCardStatus Full-Stack Server running at http://localhost:${PORT}`);
   });
+
+  // Attach real-time Customer Service WebSocket server on port 3000 (/ws/support)
+  initRealtimeSupportWebSocket(httpServer);
+
+  // Sync incoming Telegram replies in real time when live support sockets are open (non-serverless)
+  if (process.env.VERCEL !== '1') {
+    setInterval(() => {
+      if (getActiveSupportSocketCount() > 0) {
+        void syncTelegramSupportReplies();
+      }
+    }, 2500);
+  }
 }
 
 startServer().catch((err) => {

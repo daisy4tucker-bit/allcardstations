@@ -22,7 +22,7 @@ import { SectionHeading } from '../components/ui/SectionHeading';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Link } from 'react-router-dom';
-import { openTawkChat } from '../components/common/TawkToChat';
+import { openCustomerServiceChat } from '../components/common/CustomerServiceChat';
 import { SEO } from '../components/common/SEO';
 import { SEO_CONFIG } from '../config/seo';
 
@@ -691,12 +691,12 @@ export const Contact: React.FC = () => {
               <div className="pt-1 space-y-2">
                 <button
                   type="button"
-                  onClick={openTawkChat}
-                  id="btn-open-tawk-chat"
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer border border-emerald-400/30 active:scale-95"
+                  onClick={openCustomerServiceChat}
+                  id="btn-open-customer-service-chat"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer border border-blue-400/30 active:scale-95"
                 >
                   <Headphones className="w-4 h-4" />
-                  <span>Start Live Chat (Tawk.to)</span>
+                  <span>Start Live Chat</span>
                 </button>
                 <a
                   href="mailto:support@allcardstatus.com"

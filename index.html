@@ -131,69 +131,6 @@
   <body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-600 selection:text-white min-h-screen flex flex-col">
     <div id="root" class="flex-1 flex flex-col"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!--Start of Tawk.to Script-->
-    <script type="text/javascript">
-      var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
-      window.__tawkUserClicked = false;
-      window.__tawkLoaded = false;
-
-      // Keep widget completely hidden (no proactive popups or greeting cards) until green icon is clicked
-      Tawk_API.onLoad = function() {
-        window.__tawkLoaded = true;
-        if (!window.__tawkUserClicked) {
-          if (typeof Tawk_API.minimize === 'function') {
-            Tawk_API.minimize();
-          }
-          if (typeof Tawk_API.hideWidget === 'function') {
-            Tawk_API.hideWidget();
-          }
-        }
-      };
-
-      // Suppress automated proactive popups unless user explicitly clicked the green chat icon
-      Tawk_API.onChatMaximized = function() {
-        if (!window.__tawkUserClicked) {
-          if (typeof Tawk_API.minimize === 'function') {
-            Tawk_API.minimize();
-          }
-          if (typeof Tawk_API.hideWidget === 'function') {
-            Tawk_API.hideWidget();
-          }
-        }
-      };
-
-      Tawk_API.onChatMinimized = function() {
-        window.__tawkUserClicked = false;
-        if (typeof Tawk_API.hideWidget === 'function') {
-          Tawk_API.hideWidget();
-        }
-      };
-
-      Tawk_API.onChatMessageSystem = function() {
-        if (!window.__tawkUserClicked) {
-          if (typeof Tawk_API.minimize === 'function') Tawk_API.minimize();
-          if (typeof Tawk_API.hideWidget === 'function') Tawk_API.hideWidget();
-        }
-      };
-
-      Tawk_API.onChatMessageAgent = function() {
-        if (!window.__tawkUserClicked) {
-          if (typeof Tawk_API.minimize === 'function') Tawk_API.minimize();
-          if (typeof Tawk_API.hideWidget === 'function') Tawk_API.hideWidget();
-        }
-      };
-
-      (function(){
-        var s1 = document.createElement("script"), s0 = document.getElementsByTagName("script")[0];
-        s1.id = 'tawk-embed-script';
-        s1.async = true;
-        s1.src = 'https://embed.tawk.to/6a82f33c5981892f72dde871/default';
-        s1.charset = 'UTF-8';
-        s1.setAttribute('crossorigin', '*');
-        s0.parentNode.insertBefore(s1, s0);
-      })();
-    </script>
-    <!--End of Tawk.to Script-->
   </body>
 </html>
 

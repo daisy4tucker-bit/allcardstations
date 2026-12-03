@@ -96,33 +96,51 @@ function maskChatId(chatId: string): string {
   return `${chatId.slice(0, 3)}••••${chatId.slice(-3)}`;
 }
 
+const BOT_TOKEN_REGEX = /^\d{8,12}:[A-Za-z0-9_-]{30,}$/;
+
+function normalizeTelegramPair(rawToken?: string | null, rawChatId?: string | null): { botToken: string; chatId: string } {
+  let token = cleanBotToken(rawToken);
+  let chat = cleanChatId(rawChatId);
+
+  // Auto-heal swapped TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID environment variables
+  if (!BOT_TOKEN_REGEX.test(token) && BOT_TOKEN_REGEX.test(chat)) {
+    const swappedToken = cleanBotToken(rawChatId);
+    const swappedChat = cleanChatId(rawToken);
+    token = swappedToken;
+    chat = swappedChat;
+  }
+
+  const invalidToken =
+    !BOT_TOKEN_REGEX.test(token) ||
+    token === 'YOUR_TELEGRAM_BOT_TOKEN' ||
+    token.includes('ABCdefGHIjklMNO');
+
+  const invalidChatId = !chat || BOT_TOKEN_REGEX.test(chat);
+
+  return {
+    botToken: invalidToken ? '' : token,
+    chatId: invalidChatId ? '' : chat,
+  };
+}
+
 function getEnvTelegramCredentials(): { botToken: string; chatId: string } {
   const rawToken =
     process.env.TELEGRAM_BOT_TOKEN ||
     process.env.TELEGRAM_TOKEN ||
     process.env.BOT_TOKEN ||
-    process.env.VITE_TELEGRAM_BOT_TOKEN ||
-    '8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4';
+    process.env.VITE_TELEGRAM_BOT_TOKEN;
 
   const rawChatId =
     process.env.TELEGRAM_CHAT_ID ||
     process.env.TELEGRAM_CHANNEL_ID ||
     process.env.TELEGRAM_GROUP_ID ||
     process.env.CHAT_ID ||
-    process.env.VITE_TELEGRAM_CHAT_ID ||
-    '8779168873';
+    process.env.VITE_TELEGRAM_CHAT_ID;
 
-  const botToken = cleanBotToken(rawToken);
-  const chatId = cleanChatId(rawChatId);
-
-  const invalidToken =
-    !botToken ||
-    botToken === 'YOUR_TELEGRAM_BOT_TOKEN' ||
-    botToken.includes('ABCdefGHIjklMNO');
-
+  const normalized = normalizeTelegramPair(rawToken, rawChatId);
   return {
-    botToken: invalidToken ? '' : botToken,
-    chatId,
+    botToken: normalized.botToken || cleanBotToken('8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4'),
+    chatId: normalized.chatId || cleanChatId('8779168873'),
   };
 }
 
@@ -204,25 +222,19 @@ export async function resolveTelegramConfig(): Promise<{
 
   const rawEnvToken = process.env.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_TOKEN || process.env.BOT_TOKEN;
   const rawEnvChatId = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_CHANNEL_ID || process.env.CHAT_ID;
-  const cleanEnvToken = cleanBotToken(rawEnvToken);
-  const cleanEnvChatId = cleanChatId(rawEnvChatId);
+  const normalizedEnv = normalizeTelegramPair(rawEnvToken, rawEnvChatId);
 
-  if (
-    cleanEnvToken &&
-    cleanEnvChatId &&
-    cleanEnvToken !== 'YOUR_TELEGRAM_BOT_TOKEN' &&
-    !cleanEnvToken.includes('ABCdefGHIjklMNO')
-  ) {
+  if (normalizedEnv.botToken && normalizedEnv.chatId) {
     return {
-      botToken: cleanEnvToken,
-      chatId: cleanEnvChatId,
+      botToken: normalizedEnv.botToken,
+      chatId: normalizedEnv.chatId,
       source: 'env',
       botUsername: 'Allvaultbot',
     };
   }
 
-  const defaultToken = cleanBotToken('8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4');
-  const defaultChatId = cleanChatId('8779168873');
+  const defaultToken = normalizedEnv.botToken || cleanBotToken('8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4');
+  const defaultChatId = normalizedEnv.chatId || cleanChatId('8779168873');
   return {
     botToken: defaultToken,
     chatId: defaultChatId,

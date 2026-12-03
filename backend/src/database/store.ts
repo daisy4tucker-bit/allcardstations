@@ -14,6 +14,82 @@ import {
   SenderType,
 } from '../models/types.js';
 
+const CHAT_MEDIA_PREFIX = '__ACS_MEDIA_V1__:';
+
+export function isSafeChatImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 4_000_000) return false;
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return true;
+  }
+  if (/^https:\/\/[^\s<>"']+$/i.test(trimmed)) {
+    return true;
+  }
+  return false;
+}
+
+export function sanitizeChatAttachments(raw?: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: string[] = [];
+  for (const item of raw) {
+    if (isSafeChatImageUrl(item)) {
+      valid.push(item.trim());
+    }
+    if (valid.length >= 4) break;
+  }
+  return valid;
+}
+
+export function encodeChatMessageContent(text: string, attachments?: unknown): string {
+  const cleanText = String(text || '').trim();
+  const cleanAttachments = sanitizeChatAttachments(attachments);
+  if (cleanAttachments.length === 0) {
+    return cleanText;
+  }
+  return `${CHAT_MEDIA_PREFIX}${JSON.stringify({
+    text: cleanText,
+    attachments: cleanAttachments,
+  })}`;
+}
+
+export function decodeChatMessageContent(raw: string): {
+  message: string;
+  attachments?: string[];
+} {
+  if (typeof raw === 'string' && raw.startsWith(CHAT_MEDIA_PREFIX)) {
+    try {
+      const parsed = JSON.parse(raw.slice(CHAT_MEDIA_PREFIX.length));
+      const cleanAttachments = sanitizeChatAttachments(parsed?.attachments);
+      return {
+        message: typeof parsed?.text === 'string' ? parsed.text : '',
+        attachments: cleanAttachments.length > 0 ? cleanAttachments : undefined,
+      };
+    } catch {
+      return { message: raw };
+    }
+  }
+  return { message: raw };
+}
+
+function mapPrismaMessage(m: {
+  id: string;
+  conversationId: string;
+  senderType: string;
+  message: string;
+  createdAt: Date;
+}): Message {
+  const decoded = decodeChatMessageContent(m.message);
+  return {
+    id: m.id,
+    conversationId: m.conversationId,
+    senderType: m.senderType as SenderType,
+    message: decoded.message,
+    ...(decoded.attachments ? { attachments: decoded.attachments } : {}),
+    createdAt: m.createdAt.toISOString(),
+  };
+}
+
 class DatabaseStore {
   // --- USER METHODS ---
   async createUser(data: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User> {
@@ -435,7 +511,7 @@ class DatabaseStore {
           messages: {
             create: {
               senderType: 'SUPPORT_AGENT',
-              message: 'Hello! 👋 Welcome to AllCardStatus Live Support. How can we help you today?',
+              message: 'Welcome to AllCardStatus Customer Service. Send a message below and a live agent will reply right here.',
             },
           },
         },
@@ -465,13 +541,7 @@ class DatabaseStore {
       status: conv.status as ConversationStatus,
       createdAt: conv.createdAt.toISOString(),
       updatedAt: conv.updatedAt.toISOString(),
-      messages: conv.messages.map((m) => ({
-        id: m.id,
-        conversationId: m.conversationId,
-        senderType: m.senderType as SenderType,
-        message: m.message,
-        createdAt: m.createdAt.toISOString(),
-      })),
+      messages: conv.messages.map(mapPrismaMessage),
     };
   }
 
@@ -493,13 +563,7 @@ class DatabaseStore {
       status: conv.status as ConversationStatus,
       createdAt: conv.createdAt.toISOString(),
       updatedAt: conv.updatedAt.toISOString(),
-      messages: conv.messages.map((m) => ({
-        id: m.id,
-        conversationId: m.conversationId,
-        senderType: m.senderType as SenderType,
-        message: m.message,
-        createdAt: m.createdAt.toISOString(),
-      })),
+      messages: conv.messages.map(mapPrismaMessage),
     };
   }
 
@@ -537,14 +601,7 @@ class DatabaseStore {
       createdAt: c.createdAt.toISOString(),
       updatedAt: c.updatedAt.toISOString(),
       user: c.user,
-      lastMessage: c.messages[0]
-        ? {
-            id: c.messages[0].id,
-            senderType: c.messages[0].senderType,
-            message: c.messages[0].message,
-            createdAt: c.messages[0].createdAt.toISOString(),
-          }
-        : null,
+      lastMessage: c.messages[0] ? mapPrismaMessage(c.messages[0]) : null,
     }));
   }
 
@@ -569,41 +626,113 @@ class DatabaseStore {
       status: updated.status as ConversationStatus,
       createdAt: updated.createdAt.toISOString(),
       updatedAt: updated.updatedAt.toISOString(),
-      messages: updated.messages.map((m) => ({
-        id: m.id,
-        conversationId: m.conversationId,
-        senderType: m.senderType as SenderType,
-        message: m.message,
-        createdAt: m.createdAt.toISOString(),
-      })),
+      messages: updated.messages.map(mapPrismaMessage),
+    };
+  }
+
+  async findConversationByTicketOrId(ticketOrId: string): Promise<Conversation | null> {
+    const clean = ticketOrId.trim().toUpperCase().replace(/^#/, '');
+    const prefix = clean.startsWith('CS-') ? clean.slice(3).toLowerCase() : clean.toLowerCase();
+
+    const exact = await prisma.conversation.findFirst({
+      where: {
+        OR: [{ id: ticketOrId.trim() }, { visitorId: ticketOrId.trim() }],
+      },
+      include: {
+        messages: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (exact) {
+      return {
+        id: exact.id,
+        userId: exact.userId,
+        visitorId: exact.visitorId,
+        status: exact.status as ConversationStatus,
+        createdAt: exact.createdAt.toISOString(),
+        updatedAt: exact.updatedAt.toISOString(),
+        messages: exact.messages.map(mapPrismaMessage),
+      };
+    }
+
+    const allOpen = await prisma.conversation.findMany({
+      orderBy: { updatedAt: 'desc' },
+      take: 50,
+      include: {
+        messages: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+
+    const match = allOpen.find((c) => {
+      const normalizedId = c.id.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      return normalizedId.startsWith(prefix);
+    });
+
+    if (!match) return null;
+    return {
+      id: match.id,
+      userId: match.userId,
+      visitorId: match.visitorId,
+      status: match.status as ConversationStatus,
+      createdAt: match.createdAt.toISOString(),
+      updatedAt: match.updatedAt.toISOString(),
+      messages: match.messages.map(mapPrismaMessage),
+    };
+  }
+
+  async getLatestOpenConversation(): Promise<Conversation | null> {
+    const conv = await prisma.conversation.findFirst({
+      where: { status: { not: 'CLOSED' } },
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        messages: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!conv) return null;
+    return {
+      id: conv.id,
+      userId: conv.userId,
+      visitorId: conv.visitorId,
+      status: conv.status as ConversationStatus,
+      createdAt: conv.createdAt.toISOString(),
+      updatedAt: conv.updatedAt.toISOString(),
+      messages: conv.messages.map(mapPrismaMessage),
     };
   }
 
   async addMessage(
     conversationId: string,
     senderType: SenderType,
-    messageText: string
+    messageText: string,
+    customId?: string,
+    attachments?: string[]
   ): Promise<Message | null> {
-    const msg = await prisma.message.create({
-      data: {
-        conversationId,
-        senderType: senderType as any,
-        message: messageText,
-      },
-    });
+    const encodedContent = encodeChatMessageContent(messageText, attachments);
+
+    const msg = customId
+      ? await prisma.message.upsert({
+          where: { id: customId },
+          update: {},
+          create: {
+            id: customId,
+            conversationId,
+            senderType: senderType as any,
+            message: encodedContent,
+          },
+        })
+      : await prisma.message.create({
+          data: {
+            conversationId,
+            senderType: senderType as any,
+            message: encodedContent,
+          },
+        });
 
     await prisma.conversation.update({
       where: { id: conversationId },
       data: { updatedAt: new Date() },
     });
 
-    return {
-      id: msg.id,
-      conversationId: msg.conversationId,
-      senderType: msg.senderType as SenderType,
-      message: msg.message,
-      createdAt: msg.createdAt.toISOString(),
-    };
+    return mapPrismaMessage(msg);
   }
 
   // --- SYSTEM STATS FOR ADMIN ---

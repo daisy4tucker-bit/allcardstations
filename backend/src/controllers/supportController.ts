@@ -11,7 +11,10 @@ export async function getOrCreateConversation(
   try {
     const visitorId = req.body.visitorId || req.query.visitorId || req.headers['x-visitor-id'] || `vis_${Date.now()}`;
     const userId = req.user ? req.user.userId : null;
-    const conversation = await supportService.getOrCreateSupportConversation(visitorId as string, userId);
+    const syncTelegram = req.query.sync === '1' || req.query.sync === 'true' || req.body?.sync === true;
+    const conversation = await supportService.getOrCreateSupportConversation(visitorId as string, userId, {
+      syncTelegram,
+    });
     res.status(200).json({
       success: true,
       data: { conversation },
@@ -27,12 +30,26 @@ export async function sendMessage(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { conversationId, message, senderType } = req.body;
+    const { conversationId, message, attachments, images, senderType, visitorName, visitorEmail, pagePath } = req.body;
     const type = senderType || (req.user && (req.user.role === 'SUPPORT_AGENT' || req.user.role === 'ADMIN') ? SenderType.SUPPORT_AGENT : SenderType.CUSTOMER);
+    const resolvedEmail = visitorEmail || req.user?.email || undefined;
+    const resolvedName =
+      visitorName ||
+      (req.user?.email ? req.user.email.split('@')[0] : undefined);
+    const resolvedAttachments = Array.isArray(attachments)
+      ? attachments
+      : Array.isArray(images)
+      ? images
+      : undefined;
+
     const newMessage = await supportService.sendSupportMessage({
       conversationId,
       senderType: type,
       message,
+      attachments: resolvedAttachments,
+      visitorName: resolvedName,
+      visitorEmail: resolvedEmail,
+      pagePath,
     });
     res.status(201).json({
       success: true,
@@ -84,11 +101,17 @@ export async function replyToConversation(
 ): Promise<void> {
   try {
     const { id } = req.params;
-    const { message } = req.body;
+    const { message, attachments, images } = req.body;
+    const resolvedAttachments = Array.isArray(attachments)
+      ? attachments
+      : Array.isArray(images)
+      ? images
+      : undefined;
     const newMessage = await supportService.sendSupportMessage({
       conversationId: id,
       senderType: SenderType.SUPPORT_AGENT,
       message,
+      attachments: resolvedAttachments,
     });
     res.status(201).json({
       success: true,

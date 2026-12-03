@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard, ShieldCheck, Zap, Send, CheckCircle2, AlertCircle, Headphones, Star } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { openTawkChat } from '../common/TawkToChat';
+import { openCustomerServiceChat } from '../common/CustomerServiceChat';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSecretAdminTap } from '../common/SecretAdminLoginModal';
@@ -168,10 +168,10 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
-                  onClick={openTawkChat}
+                  onClick={openCustomerServiceChat}
                   className="text-[#2563EB] dark:text-blue-400 hover:text-[#1D4ED8] dark:hover:text-blue-300 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer text-left"
                 >
-                  <Headphones className="w-3.5 h-3.5 animate-pulse" />
+                  <Headphones className="w-3.5 h-3.5" />
                   <span>{t('footer.liveChat')}</span>
                 </button>
               </li>

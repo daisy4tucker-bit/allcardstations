@@ -12,7 +12,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ScrollToTop } from './components/utils/ScrollToTop';
-import { TawkToChat } from './components/common/TawkToChat';
+import { CustomerServiceChat } from './components/common/CustomerServiceChat';
 import { TranslationBanner } from './components/common/TranslationBanner';
 import { SecretAdminLoginModal } from './components/common/SecretAdminLoginModal';
 import { VisitorTracker } from './components/common/VisitorTracker';
@@ -82,7 +82,7 @@ export default function App() {
               </div>
               <Footer />
               <SecretAdminLoginModal />
-              <TawkToChat />
+              <CustomerServiceChat />
             </div>
             </BrowserRouter>
           </AuthProvider>

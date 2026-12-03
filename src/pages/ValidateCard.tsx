@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { SEO } from '../components/common/SEO';
-import { openTawkChat } from '../components/common/TawkToChat';
+import { openCustomerServiceChat } from '../components/common/CustomerServiceChat';
 import { ValidationProgressBar } from '../components/validation/ValidationProgressBar';
 import { WhereIsMyCodeModal } from '../components/validation/WhereIsMyCodeModal';
 import { ScanGiftCardModal } from '../components/validation/ScanGiftCardModal';
@@ -917,8 +917,8 @@ export const ValidateCard: React.FC = () => {
 
                     <button
                       type="button"
-                      id="btn-validation-help-tawk"
-                      onClick={openTawkChat}
+                      id="btn-validation-help-chat"
+                      onClick={openCustomerServiceChat}
                       className="w-full py-2.5 sm:py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm border border-slate-200 dark:border-slate-700 shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                     >
                       <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />

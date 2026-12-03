@@ -5,6 +5,7 @@ export interface SupportMessage {
   conversationId: string;
   senderType: 'CUSTOMER' | 'SUPPORT_AGENT' | 'AI_ASSISTANT';
   message: string;
+  attachments?: string[];
   createdAt: string;
 }
 

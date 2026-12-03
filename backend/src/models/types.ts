@@ -121,6 +121,7 @@ export interface Message {
   conversationId: string;
   senderType: SenderType;
   message: string;
+  attachments?: string[];
   createdAt: string;
 }
 

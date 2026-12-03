@@ -1,54 +1,135 @@
 import { db } from '../database/store.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { Conversation, Message, SenderType, ConversationStatus } from '../models/types.js';
+import { broadcastConversationMessage } from './realtimeSupportWs.js';
+import {
+  forwardVisitorMessageToTelegram,
+  getTicketCodeFromConversationId,
+  syncTelegramSupportReplies,
+} from './telegramSupportBridge.js';
+import {
+  isSupabaseConfigured,
+  loadSystemSettingFromSupabase,
+  saveSystemSettingToSupabase,
+} from './supabaseService.js';
+
+function mergeConversationMessages(local: Conversation, cloud?: Conversation | null): Conversation {
+  if (!cloud || !Array.isArray(cloud.messages) || cloud.messages.length === 0) {
+    return local;
+  }
+
+  const byId = new Map<string, Message>();
+  for (const m of local.messages || []) {
+    byId.set(m.id, m);
+  }
+  for (const m of cloud.messages || []) {
+    if (!byId.has(m.id)) {
+      byId.set(m.id, m);
+    }
+  }
+
+  const mergedMessages = Array.from(byId.values()).sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+
+  return {
+    ...local,
+    messages: mergedMessages,
+  };
+}
 
 export async function getOrCreateSupportConversation(
   visitorId: string,
-  userId?: string | null
-): Promise<Conversation> {
+  userId?: string | null,
+  options?: { syncTelegram?: boolean }
+): Promise<Conversation & { ticketCode: string }> {
   if (!visitorId) {
     throw new BadRequestError('visitorId is required.');
   }
-  return db.getOrCreateConversation(visitorId, userId);
+
+  if (options?.syncTelegram) {
+    await syncTelegramSupportReplies().catch(() => {});
+  }
+
+  let conv = await db.getOrCreateConversation(visitorId, userId);
+
+  if (isSupabaseConfigured()) {
+    const cloudConv = await loadSystemSettingFromSupabase<Conversation>(`support_conv_${conv.visitorId}`).catch(() => null);
+    if (cloudConv && Array.isArray(cloudConv.messages)) {
+      // Persist any cloud-only replies into local DB so future writes stay synced
+      const localIds = new Set((conv.messages || []).map((m) => m.id));
+      for (const cm of cloudConv.messages) {
+        if (!localIds.has(cm.id)) {
+          await db.addMessage(conv.id, cm.senderType, cm.message, cm.id, cm.attachments).catch(() => {});
+        }
+      }
+      conv = mergeConversationMessages(conv, cloudConv);
+    }
+  }
+
+  return {
+    ...conv,
+    ticketCode: getTicketCodeFromConversationId(conv.id),
+  };
 }
 
 export async function sendSupportMessage(data: {
   conversationId: string;
   senderType?: SenderType;
-  message: string;
-}): Promise<Message> {
+  message?: string;
+  attachments?: string[];
+  visitorName?: string;
+  visitorEmail?: string;
+  pagePath?: string;
+}): Promise<Message & { ticketCode: string; telegramDelivered?: boolean }> {
   if (!data.conversationId) {
     throw new BadRequestError('conversationId is required.');
   }
-  if (!data.message || !data.message.trim()) {
-    throw new BadRequestError('Message text cannot be empty.');
+
+  const trimmedMessage = typeof data.message === 'string' ? data.message.trim() : '';
+  const attachments = Array.isArray(data.attachments)
+    ? data.attachments.filter((item) => typeof item === 'string' && item.trim().length > 0).slice(0, 4)
+    : [];
+
+  if (!trimmedMessage && attachments.length === 0) {
+    throw new BadRequestError('Message text or an attached image is required.');
   }
 
   const senderType = data.senderType || SenderType.CUSTOMER;
-  const msg = await db.addMessage(data.conversationId, senderType, data.message.trim());
+  const msg = await db.addMessage(data.conversationId, senderType, trimmedMessage, undefined, attachments);
   if (!msg) {
     throw new NotFoundError('Conversation not found.');
   }
 
-  // Automated assistant reply if it's the customer speaking to give an authentic Tawk.to-style instant support experience
-  if (senderType === SenderType.CUSTOMER) {
-    setTimeout(async () => {
-      const lower = data.message.toLowerCase();
-      let reply = "Thank you for reaching out! A support representative has received your message and will respond shortly.";
-      
-      if (lower.includes('crypto') || lower.includes('payment') || lower.includes('bitcoin') || lower.includes('usdt')) {
-        reply = "Notice: AllCardStatus will support direct crypto payments (BTC, ETH, LTC, SOL, USDT, USDC) in Phase 3. Traditional payment cards are strictly not used.";
-      } else if (lower.includes('validation') || lower.includes('verify') || lower.includes('balance')) {
-        reply = "For card validation assistance, please check our Validate Card portal or ensure your code does not contain scratched-off characters.";
-      } else if (lower.includes('order') || lower.includes('buy') || lower.includes('purchase')) {
-        reply = "Digital gift card purchasing and fulfillment will be activated upon launch of our Phase 3 cryptocurrency gateway.";
-      }
+  const conv = await db.getConversationById(data.conversationId);
+  const ticketCode = getTicketCodeFromConversationId(data.conversationId);
 
-      await db.addMessage(data.conversationId, SenderType.AI_ASSISTANT, reply);
-    }, 1200);
+  if (conv) {
+    if (isSupabaseConfigured()) {
+      await saveSystemSettingToSupabase(`support_conv_${conv.visitorId}`, conv).catch(() => {});
+    }
+    broadcastConversationMessage(conv.id, conv.visitorId, msg);
   }
 
-  return msg;
+  let telegramDelivered = false;
+  if (senderType === SenderType.CUSTOMER && conv) {
+    const tgResult = await forwardVisitorMessageToTelegram({
+      conversationId: conv.id,
+      visitorId: conv.visitorId,
+      message: trimmedMessage,
+      attachments: msg.attachments,
+      visitorName: data.visitorName,
+      visitorEmail: data.visitorEmail,
+      pagePath: data.pagePath,
+    }).catch(() => ({ success: false, ticketCode }));
+    telegramDelivered = tgResult.success;
+  }
+
+  return {
+    ...msg,
+    ticketCode,
+    telegramDelivered,
+  };
 }
 
 export async function listAllConversations(status?: string) {
@@ -78,4 +159,3 @@ export async function updateConversationStatus(conversationId: string, status: s
 export async function getAdminSupportStats() {
   return db.getSystemStats();
 }
-
