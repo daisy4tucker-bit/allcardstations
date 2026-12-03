@@ -402,12 +402,19 @@ export async function processTelegramSupportUpdate(update: any): Promise<boolean
 
   await loadSupportState();
 
+  // Ignore stale updates older than 6 hours when running stateless polling without Supabase
+  if (typeof msg.date === 'number' && Date.now() - msg.date * 1000 > 6 * 60 * 60 * 1000) {
+    return false;
+  }
+
   let targetConversationId: string | null = null;
+  let explicitTicketRequested = false;
   let replyContent = trimmedText;
 
   // 1. Check explicit /reply CS-XXXXXX message format
   const explicitMatch = trimmedText.match(/^\/reply\s+#?(CS-[A-Z0-9]{4,12})(?:\s+([\s\S]+))?$/i);
   if (explicitMatch) {
+    explicitTicketRequested = true;
     const ticketCode = explicitMatch[1].toUpperCase();
     replyContent = (explicitMatch[2] || '').trim();
     const conv = await db.findConversationByTicketOrId(ticketCode);
@@ -417,7 +424,7 @@ export async function processTelegramSupportUpdate(update: any): Promise<boolean
   }
 
   // 2. Check Telegram swipe-reply (reply_to_message)
-  if (!targetConversationId && msg.reply_to_message) {
+  if (!targetConversationId && !explicitTicketRequested && msg.reply_to_message) {
     const repliedMsgId = String(msg.reply_to_message.message_id || '');
     if (repliedMsgId && inMemoryState.msgToConv[repliedMsgId]) {
       targetConversationId = inMemoryState.msgToConv[repliedMsgId];
@@ -427,6 +434,7 @@ export async function processTelegramSupportUpdate(update: any): Promise<boolean
       const parentText = String(msg.reply_to_message.text || msg.reply_to_message.caption || '');
       const ticketMatch = parentText.match(/#(CS-[A-Z0-9]{4,12})/i);
       if (ticketMatch) {
+        explicitTicketRequested = true;
         const conv = await db.findConversationByTicketOrId(ticketMatch[1].toUpperCase());
         if (conv) {
           targetConversationId = conv.id;
@@ -435,15 +443,15 @@ export async function processTelegramSupportUpdate(update: any): Promise<boolean
     }
   }
 
-  // 3. Fallback to most recently active open visitor conversation
-  if (!targetConversationId && inMemoryState.lastActiveConversationId) {
+  // 3. Fallback to most recently active open visitor conversation ONLY when no explicit ticket was targeted
+  if (!targetConversationId && !explicitTicketRequested && inMemoryState.lastActiveConversationId) {
     const existing = await db.getConversationById(inMemoryState.lastActiveConversationId);
     if (existing && existing.status !== 'CLOSED') {
       targetConversationId = existing.id;
     }
   }
 
-  if (!targetConversationId) {
+  if (!targetConversationId && !explicitTicketRequested) {
     const latestOpen = await db.getLatestOpenConversation();
     if (latestOpen) {
       targetConversationId = latestOpen.id;

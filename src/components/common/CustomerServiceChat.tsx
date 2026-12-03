@@ -317,6 +317,7 @@ export const CustomerServiceChat: React.FC = () => {
     let reconnectTimer: number | null = null;
     let heartbeatTimer: number | null = null;
     let attempts = 0;
+    let everConnected = false;
 
     const connect = () => {
       if (cancelled) return;
@@ -333,6 +334,7 @@ export const CustomerServiceChat: React.FC = () => {
         wsRef.current = socket;
 
         socket.onopen = () => {
+          everConnected = true;
           attempts = 0;
           setWsConnected(true);
           socket.send(
@@ -382,6 +384,10 @@ export const CustomerServiceChat: React.FC = () => {
             heartbeatTimer = null;
           }
           if (!cancelled) {
+            // If running on serverless (e.g. Vercel) where WebSockets aren't available, fall back quietly to HTTP live sync
+            if (!everConnected && attempts >= 1) {
+              return;
+            }
             const delay = Math.min(10000, 1500 * Math.pow(2, attempts));
             attempts += 1;
             reconnectTimer = window.setTimeout(connect, delay);
