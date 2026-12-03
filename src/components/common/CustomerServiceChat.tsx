@@ -450,12 +450,21 @@ export const CustomerServiceChat: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [isOpen, wsConnected, messages, syncConversation]);
 
-  // Auto-scroll to latest message
+  // Auto-scroll to latest message (including when mobile virtual keyboard resizes visualViewport)
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [isOpen, messages.length, pendingImages.length]);
+
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined' || !window.visualViewport) return;
+    const handleViewportResize = () => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+    };
+    window.visualViewport.addEventListener('resize', handleViewportResize);
+    return () => window.visualViewport?.removeEventListener('resize', handleViewportResize);
+  }, [isOpen]);
 
   const processSelectedFiles = async (fileList: FileList | File[]) => {
     const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
@@ -616,7 +625,7 @@ export const CustomerServiceChat: React.FC = () => {
             setUnreadCount(0);
           }}
           aria-label="Open Customer Service chat"
-          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-blue-950/25 border border-blue-400/30 flex items-center gap-2.5 whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 sm:bottom-5 sm:right-5 z-40 min-h-[46px] max-w-[calc(100vw-2rem)] px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-blue-950/25 border border-blue-400/30 flex items-center gap-2 sm:gap-2.5 whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
         >
           <Headphones className="w-4 h-4 shrink-0" />
           <span>Customer Service</span>
@@ -628,7 +637,7 @@ export const CustomerServiceChat: React.FC = () => {
         </button>
       )}
 
-      {/* Real-Time Customer Service Chat Drawer */}
+      {/* Real-Time Customer Service Chat Drawer (Full mobile sheet -> Docked desktop popover) */}
       {isOpen && (
         <section
           id="customer-service-chat-drawer"
@@ -641,20 +650,20 @@ export const CustomerServiceChat: React.FC = () => {
             if (e.currentTarget === e.target) setIsDraggingOver(false);
           }}
           onDrop={handleDrop}
-          className={`fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 w-[calc(100vw-2rem)] sm:w-[390px] h-[min(580px,calc(100vh-2rem))] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-150 ${
+          className={`fixed inset-0 sm:inset-auto sm:bottom-5 sm:right-5 z-50 w-full sm:w-[390px] md:w-[410px] h-[100dvh] sm:h-[min(600px,calc(100dvh-2.5rem))] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col rounded-none sm:rounded-2xl bg-white dark:bg-slate-900 border-0 sm:border shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-150 ${
             isDraggingOver
-              ? 'border-[#2563EB] ring-2 ring-[#2563EB]/40'
-              : 'border-slate-200 dark:border-slate-800'
+              ? 'sm:border-[#2563EB] ring-2 ring-[#2563EB]/40'
+              : 'sm:border-slate-200 sm:dark:border-slate-800'
           }`}
         >
           {/* Header */}
-          <header className="bg-slate-900 dark:bg-slate-950 text-white px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <header className="bg-slate-900 dark:bg-slate-950 text-white px-3.5 sm:px-4 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-3.5 sm:py-3.5 border-b border-slate-800 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <div className="w-9 h-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center shrink-0">
                 <Headphones className="w-4 h-4" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                   <h2 className="text-sm font-bold text-white leading-tight truncate">
                     Customer Service
                   </h2>
@@ -664,26 +673,26 @@ export const CustomerServiceChat: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
                   <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${
+                    className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
                       wsConnected ? 'bg-emerald-400' : 'bg-blue-400'
                     }`}
                   />
-                  <span>
+                  <span className="truncate">
                     {wsConnected ? 'Live Agent Desk' : t('footer.liveChat')}
                   </span>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowProfileBar((v) => !v)}
                 title="Your contact info"
                 aria-label="Toggle your contact details"
-                className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                className={`min-w-[38px] min-h-[38px] p-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                   showProfileBar
                     ? 'bg-slate-800 text-white'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
@@ -696,7 +705,7 @@ export const CustomerServiceChat: React.FC = () => {
                 onClick={() => syncConversation(true, false)}
                 title="Refresh messages"
                 aria-label="Refresh messages"
-                className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
+                className="min-w-[38px] min-h-[38px] p-2 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
@@ -705,7 +714,7 @@ export const CustomerServiceChat: React.FC = () => {
                 id="customer-service-close-btn"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close Customer Service chat"
-                className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
+                className="min-w-[38px] min-h-[38px] p-2 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -714,24 +723,24 @@ export const CustomerServiceChat: React.FC = () => {
 
           {/* Optional Visitor Details Strip */}
           {showProfileBar && (
-            <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 space-y-2 shrink-0">
+            <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 space-y-2 shrink-0">
               <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Optional contact details (shared with support)
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={visitorName}
                   onChange={(e) => setVisitorName(e.target.value)}
                   placeholder="Your name"
-                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 />
                 <input
                   type="email"
                   value={visitorEmail}
                   onChange={(e) => setVisitorEmail(e.target.value)}
                   placeholder="Email (optional)"
-                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 />
               </div>
             </div>
@@ -888,7 +897,7 @@ export const CustomerServiceChat: React.FC = () => {
           {/* Message Input Composer */}
           <form
             onSubmit={handleSendMessage}
-            className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-end gap-2 shrink-0"
+            className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-end gap-2 shrink-0"
           >
             <input
               ref={fileInputRef}
@@ -906,7 +915,7 @@ export const CustomerServiceChat: React.FC = () => {
               disabled={isSending || pendingImages.length >= MAX_ATTACHMENTS_PER_MSG}
               title="Attach image or pic (up to 4)"
               aria-label="Attach image or photo"
-              className="h-[40px] w-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+              className="h-[42px] w-[42px] sm:h-[40px] sm:w-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
             >
               <ImagePlus className="w-4 h-4" />
             </button>
@@ -921,14 +930,14 @@ export const CustomerServiceChat: React.FC = () => {
               placeholder={
                 pendingImages.length > 0 ? 'Add a caption (optional)...' : 'Write a message or attach pic...'
               }
-              className="flex-1 min-h-[40px] max-h-[104px] resize-none px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="flex-1 min-h-[42px] sm:min-h-[40px] max-h-[112px] resize-none px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-base sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
             <button
               type="submit"
               id="customer-service-send-btn"
               disabled={!canSend}
               aria-label="Send message"
-              className="h-[40px] px-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+              className="h-[42px] px-3.5 sm:h-[40px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
             >
               {isSending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -947,17 +956,17 @@ export const CustomerServiceChat: React.FC = () => {
           aria-modal="true"
           aria-label="Attached image preview"
           onClick={() => setLightboxImage(null)}
-          className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl max-h-[90vh] flex flex-col items-center gap-3"
+            className="relative w-full max-w-3xl max-h-[92dvh] flex flex-col items-center gap-3"
           >
             <div className="flex items-center justify-end gap-2 w-full">
               <a
                 href={lightboxImage}
                 download={`customer-service-image-${Date.now()}.jpg`}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-3 py-2 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download</span>
@@ -966,7 +975,7 @@ export const CustomerServiceChat: React.FC = () => {
                 type="button"
                 onClick={() => setLightboxImage(null)}
                 aria-label="Close image preview"
-                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors cursor-pointer"
+                className="min-w-[38px] min-h-[38px] p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -974,7 +983,7 @@ export const CustomerServiceChat: React.FC = () => {
             <img
               src={lightboxImage}
               alt="Full-size attachment"
-              className="max-w-full max-h-[80vh] rounded-xl object-contain shadow-2xl border border-slate-800"
+              className="max-w-full max-h-[75dvh] rounded-xl object-contain shadow-2xl border border-slate-800"
             />
           </div>
         </div>
