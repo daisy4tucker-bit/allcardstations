@@ -139,7 +139,7 @@ function getEnvTelegramCredentials(): { botToken: string; chatId: string } {
 
   const normalized = normalizeTelegramPair(rawToken, rawChatId);
   return {
-    botToken: normalized.botToken || cleanBotToken('8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4'),
+    botToken: normalized.botToken,
     chatId: normalized.chatId || cleanChatId('8779168873'),
   };
 }
@@ -233,12 +233,12 @@ export async function resolveTelegramConfig(): Promise<{
     };
   }
 
-  const defaultToken = normalizedEnv.botToken || cleanBotToken('8641217903:AAHO8Qsj023C81GuO8sPeGQsqbmr-z2WHl4');
+  const defaultToken = normalizedEnv.botToken;
   const defaultChatId = normalizedEnv.chatId || cleanChatId('8779168873');
   return {
     botToken: defaultToken,
     chatId: defaultChatId,
-    source: 'database',
+    source: defaultToken ? 'database' : 'none',
     botUsername: 'Allvaultbot',
   };
 }
