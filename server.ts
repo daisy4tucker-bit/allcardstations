@@ -41,6 +41,7 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  app.disable('x-powered-by');
   // Trust proxy for reverse proxy environments (Google Cloud Run / Nginx / Load Balancer)
   app.set('trust proxy', 1);
 

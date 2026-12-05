@@ -41,4 +41,15 @@ apiRouter.get('/health', (req, res) => {
   });
 });
 
+// Masked JSON 404 for unknown API routes (prevents raw Express HTML error output)
+apiRouter.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    error: {
+      message: 'The requested service endpoint was not found.',
+      statusCode: 404,
+    },
+  });
+});
+
 export default apiRouter;

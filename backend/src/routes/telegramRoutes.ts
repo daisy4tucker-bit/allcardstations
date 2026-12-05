@@ -22,11 +22,11 @@ router.get('/status', async (_req, res) => {
       status: 'ok',
       ...status,
     });
-  } catch (err: any) {
+  } catch {
     res.status(500).json({
       status: 'error',
       isConfigured: false,
-      message: err?.message || 'Failed to read Telegram status',
+      message: 'Telegram service status is temporarily unavailable.',
     });
   }
 });
@@ -103,13 +103,13 @@ router.post('/push-cards', authenticateUser, requireRole(Role.ADMIN), async (req
       status: result.success ? 'ok' : 'error',
       ...result,
     });
-  } catch (err: any) {
+  } catch {
     res.status(500).json({
       status: 'error',
       pushedCount: 0,
       failedCount: 0,
       totalCount: 0,
-      message: err?.message || 'Failed to push cards to Telegram',
+      message: 'Unable to send notification batch right now. Please try again.',
     });
   }
 });

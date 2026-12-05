@@ -56,8 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
       setProfile(res.user.profile || null);
       await loadFavorites();
-    } catch (err) {
-      console.warn('Session expired or invalid:', err);
+    } catch {
       localStorage.removeItem(TOKEN_KEY);
       setToken(null);
       setUser(null);
@@ -110,8 +109,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(res.user);
         setProfile(res.profile);
       });
-    } catch (err) {
-      console.error('Failed to refresh profile:', err);
+    } catch {
+      // Silently preserve existing profile state
     }
   };
 

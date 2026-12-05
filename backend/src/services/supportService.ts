@@ -43,15 +43,16 @@ export async function getOrCreateSupportConversation(
   userId?: string | null,
   options?: { syncTelegram?: boolean }
 ): Promise<Conversation & { ticketCode: string }> {
-  if (!visitorId) {
-    throw new BadRequestError('visitorId is required.');
+  if (typeof visitorId !== 'string' || !visitorId.trim() || visitorId.trim().length > 120) {
+    throw new BadRequestError('A valid visitorId is required.');
   }
+  const safeVisitorId = visitorId.trim();
 
   if (options?.syncTelegram) {
     await syncTelegramSupportReplies().catch(() => {});
   }
 
-  let conv = await db.getOrCreateConversation(visitorId, userId);
+  let conv = await db.getOrCreateConversation(safeVisitorId, userId);
 
   if (isSupabaseConfigured()) {
     const cloudConv = await loadSystemSettingFromSupabase<Conversation>(`support_conv_${conv.visitorId}`).catch(() => null);
@@ -82,11 +83,11 @@ export async function sendSupportMessage(data: {
   visitorEmail?: string;
   pagePath?: string;
 }): Promise<Message & { ticketCode: string; telegramDelivered?: boolean }> {
-  if (!data.conversationId) {
+  if (typeof data.conversationId !== 'string' || !data.conversationId.trim()) {
     throw new BadRequestError('conversationId is required.');
   }
 
-  const trimmedMessage = typeof data.message === 'string' ? data.message.trim() : '';
+  const trimmedMessage = typeof data.message === 'string' ? data.message.trim().slice(0, 4000) : '';
   const attachments = Array.isArray(data.attachments)
     ? data.attachments.filter((item) => typeof item === 'string' && item.trim().length > 0).slice(0, 4)
     : [];

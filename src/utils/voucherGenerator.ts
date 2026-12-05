@@ -1,9 +1,19 @@
 import { PurchaseTransaction } from '../types/order';
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Formats a currency amount with symbol.
  */
 export const formatAmount = (amount: number, currency: string = 'USD'): string => {
+  const safeAmount = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0;
   const symbols: Record<string, string> = {
     USD: '$',
     EUR: '€',
@@ -13,25 +23,27 @@ export const formatAmount = (amount: number, currency: string = 'USD'): string =
     JPY: '¥',
   };
   const sym = symbols[currency] || `${currency} `;
-  return `${sym}${amount.toFixed(2)}`;
+  return `${sym}${safeAmount.toFixed(2)}`;
 };
 
 /**
- * Generates an SVG Barcode element string for receipts and vouchers.
+ * Generates an HTML-escaped SVG Barcode element string for printable/downloaded receipts.
  */
 export const generateBarcodeSvg = (code: string): string => {
-  // Generates visual barcode stripes from code characters
-  const bars = Array.from(code).map((char, index) => {
-    const width = (char.charCodeAt(0) % 3) + 1.5;
-    const height = 45 + ((char.charCodeAt(0) * 7) % 20);
-    return `<rect x="${index * 7 + 10}" y="5" width="${width}" height="${height}" fill="#1e293b" />`;
-  }).join('');
+  const safeCode = String(code || '').slice(0, 64);
+  const bars = Array.from(safeCode)
+    .map((char, index) => {
+      const width = (char.charCodeAt(0) % 3) + 1.5;
+      const height = 45 + ((char.charCodeAt(0) * 7) % 20);
+      return `<rect x="${index * 7 + 10}" y="5" width="${width}" height="${height}" fill="#1e293b" />`;
+    })
+    .join('');
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${code.length * 7 + 25} 75" class="barcode-svg" style="width: 100%; max-width: 280px; height: 60px;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(1, safeCode.length) * 7 + 25} 75" class="barcode-svg" style="width: 100%; max-width: 280px; height: 60px;">
       <rect width="100%" height="100%" fill="#ffffff" />
       ${bars}
-      <text x="50%" y="70" text-anchor="middle" font-family="monospace" font-size="11" fill="#64748b" font-weight="bold">${code}</text>
+      <text x="50%" y="70" text-anchor="middle" font-family="monospace" font-size="11" fill="#64748b" font-weight="bold">${escapeHtml(safeCode)}</text>
     </svg>
   `;
 };
@@ -40,7 +52,10 @@ export const generateBarcodeSvg = (code: string): string => {
  * Builds printable HTML template for an eGift Card Voucher & Official Receipt.
  */
 export const buildVoucherHtml = (tx: PurchaseTransaction): string => {
-  const formattedDate = new Date(tx.createdAt).toLocaleDateString('en-US', {
+  const createdMs = new Date(tx.createdAt).getTime();
+  const safeCreatedDate = Number.isFinite(createdMs) ? new Date(createdMs) : new Date();
+
+  const formattedDate = safeCreatedDate.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
@@ -48,11 +63,13 @@ export const buildVoucherHtml = (tx: PurchaseTransaction): string => {
     minute: '2-digit',
   });
 
-  const expiryDate = tx.expiresAt || new Date(new Date(tx.createdAt).getTime() + 365 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const expiryDate =
+    tx.expiresAt ||
+    new Date(safeCreatedDate.getTime() + 365 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
 
   const barcodeSvg = generateBarcodeSvg(tx.eCode || tx.id);
 
@@ -60,7 +77,7 @@ export const buildVoucherHtml = (tx: PurchaseTransaction): string => {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>AllCardStatus - eGift Card Voucher & Receipt (${tx.id})</title>
+  <title>AllCardStatus - eGift Card Voucher & Receipt (${escapeHtml(tx.id)})</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #0f172a; padding: 32px; }
@@ -102,19 +119,19 @@ export const buildVoucherHtml = (tx: PurchaseTransaction): string => {
     <div class="body">
       <div class="card-banner">
         <div>
-          <div class="card-title">${tx.cardName}</div>
-          <div class="card-meta">Instant Digital Code • Order ID: ${tx.id}</div>
+          <div class="card-title">${escapeHtml(tx.cardName)}</div>
+          <div class="card-meta">Instant Digital Code • Order ID: ${escapeHtml(tx.id)}</div>
         </div>
         <div>
-          <div class="card-val">${formatAmount(tx.amount, tx.currency)}</div>
-          <div class="crypto-val">Paid: ${tx.cryptoAmount} ${tx.cryptoCurrency}</div>
+          <div class="card-val">${escapeHtml(formatAmount(tx.amount, tx.currency))}</div>
+          <div class="crypto-val">Paid: ${escapeHtml(tx.cryptoAmount)} ${escapeHtml(tx.cryptoCurrency)}</div>
         </div>
       </div>
 
       <div class="credentials">
         <div class="cred-label">Your Digital Redemption Code</div>
-        <div class="ecode">${tx.eCode || 'ACS-9842-7719-5501'}</div>
-        ${tx.pin ? `<div class="pin-row">Security PIN: <span class="pin-val">${tx.pin}</span></div>` : ''}
+        <div class="ecode">${escapeHtml(tx.eCode || 'ACS-9842-7719-5501')}</div>
+        ${tx.pin ? `<div class="pin-row">Security PIN: <span class="pin-val">${escapeHtml(tx.pin)}</span></div>` : ''}
       </div>
 
       <div class="barcode-section">
@@ -124,24 +141,24 @@ export const buildVoucherHtml = (tx: PurchaseTransaction): string => {
       <div class="grid">
         <div class="item">
           <div class="item-label">Delivery Recipient</div>
-          <div class="item-val">${tx.customerEmail}</div>
+          <div class="item-val">${escapeHtml(tx.customerEmail)}</div>
         </div>
         <div class="item">
           <div class="item-label">Status</div>
-          <div class="item-val" style="color: #059669;">${tx.statusLabel || tx.status}</div>
+          <div class="item-val" style="color: #059669;">${escapeHtml(tx.statusLabel || tx.status)}</div>
         </div>
         <div class="item">
           <div class="item-label">Issue Date</div>
-          <div class="item-val">${formattedDate}</div>
+          <div class="item-val">${escapeHtml(formattedDate)}</div>
         </div>
         <div class="item">
           <div class="item-label">Valid Until</div>
-          <div class="item-val">${expiryDate}</div>
+          <div class="item-val">${escapeHtml(expiryDate)}</div>
         </div>
         ${tx.txHash ? `
         <div class="item" style="grid-column: span 2;">
           <div class="item-label">Blockchain TX Hash</div>
-          <div class="item-val font-mono">${tx.txHash}</div>
+          <div class="item-val font-mono">${escapeHtml(tx.txHash)}</div>
         </div>` : ''}
       </div>
     </div>
@@ -155,31 +172,52 @@ export const buildVoucherHtml = (tx: PurchaseTransaction): string => {
 };
 
 /**
- * Triggers a browser print popup for the eGift voucher.
+ * Prints the eGift voucher safely inside a sandboxed hidden iframe (no popup blocker or document.write).
  */
 export const printVoucher = (tx: PurchaseTransaction): void => {
   const html = buildVoucherHtml(tx);
-  const printWindow = window.open('', '_blank', 'width=800,height=900');
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.srcdoc = html;
+
+  const cleanup = () => {
     setTimeout(() => {
-      printWindow.print();
-    }, 350);
-  }
+      iframe.remove();
+    }, 1000);
+  };
+
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      downloadVoucherFile(tx);
+    } finally {
+      cleanup();
+    }
+  };
+
+  document.body.appendChild(iframe);
 };
 
 /**
- * Triggers a download of the eGift voucher HTML/PDF receipt file.
+ * Triggers a download of the eGift voucher HTML receipt file.
  */
 export const downloadVoucherFile = (tx: PurchaseTransaction): void => {
   const html = buildVoucherHtml(tx);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
+  const safeName = String(tx.cardName || 'GiftCard').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  const safeId = String(tx.id || 'Voucher').replace(/[^a-zA-Z0-9_-]+/g, '-');
   const a = document.createElement('a');
   a.href = url;
-  a.download = `AllCardStatus-Voucher-${tx.cardName.replace(/\s+/g, '-')}-${tx.id}.html`;
+  a.download = `AllCardStatus-Voucher-${safeName}-${safeId}.html`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

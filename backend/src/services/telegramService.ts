@@ -270,10 +270,10 @@ async function fetchTelegramBotInfo(botToken: string): Promise<{ ok: boolean; us
       ok: false,
       description: data.description || 'Invalid Telegram Bot Token',
     };
-  } catch (err: any) {
+  } catch {
     return {
       ok: false,
-      description: err?.message || 'Failed to reach Telegram API',
+      description: 'Unable to reach Telegram service right now.',
     };
   }
 }
@@ -366,11 +366,11 @@ export async function detectTelegramChatIds(customToken?: string): Promise<{
           ? `Found ${chats.length} Telegram chat(s) for ${botHandle}. Click one below to select it.`
           : `Bot ${botHandle} verified, but no messages exist yet. Click "Open ${botHandle}" below, press START (or message it), then click Detect Chat ID again.`,
     };
-  } catch (err: any) {
+  } catch {
     return {
       success: false,
       chats: [],
-      message: err?.message || 'Failed to reach Telegram API.',
+      message: 'Unable to reach Telegram right now. Please try again.',
     };
   }
 }
@@ -731,7 +731,7 @@ export async function sendTelegramCardAlert(
     }
   } catch (err: any) {
     console.warn(`[Telegram Service] Connection notice:`, err?.message || err);
-    return { success: false, message: err?.message || 'Connection error' };
+    return { success: false, message: 'Temporary Telegram delivery interruption.' };
   }
 }
 
@@ -877,8 +877,8 @@ export async function sendTelegramTestMessage(
         message: `Telegram Error: ${fallbackData.description || data.description || 'Invalid Bot Token or Chat ID'}`,
       };
     }
-  } catch (err: any) {
-    return { success: false, message: `Network Error: ${err?.message || 'Failed to reach Telegram API'}` };
+  } catch {
+    return { success: false, message: 'Unable to reach Telegram service right now. Please try again.' };
   }
 }
 
@@ -980,7 +980,7 @@ export async function sendTelegramPaymentProofAlert(proof: TelegramPaymentProofD
     }
   } catch (err: any) {
     console.error('[Telegram Service] Network error in payment alert:', err?.message || err);
-    return { success: false, message: err?.message };
+    return { success: false, message: 'Temporary notification delivery interruption.' };
   }
 }
 
@@ -1092,8 +1092,8 @@ export async function sendTelegramVisitorAlert(
     return fallbackData.ok
       ? { success: true }
       : { success: false, message: fallbackData.description || 'Failed to notify Telegram' };
-  } catch (err: any) {
-    return { success: false, message: err?.message || 'Telegram visitor alert failed' };
+  } catch {
+    return { success: false, message: 'Temporary visitor alert interruption.' };
   }
 }
 

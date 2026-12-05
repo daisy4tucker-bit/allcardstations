@@ -39,6 +39,7 @@ import { ScanGiftCardModal } from '../components/validation/ScanGiftCardModal';
 import { Button } from '../components/ui/Button';
 import { GIFT_CARDS } from '../data/brands';
 import { apiRequest } from '../services/api';
+import { maskErrorMessage } from '../utils/errorMasker';
 import { getBrandRequirement, CardValidationRequirement } from '../data/cardValidationRequirements';
 import { useAuth } from '../context/AuthContext';
 
@@ -606,14 +607,19 @@ export const ValidateCard: React.FC = () => {
         });
       } else {
         setApiError(
-          res?.error?.message ||
-            res?.error ||
-            'Card check did not return a confirmed database record. Please retry in a moment.'
+          maskErrorMessage(
+            res?.error?.message || res?.error,
+            'We could not complete the card check right now. Please try again in a moment.'
+          )
         );
       }
     } catch (err: any) {
-      console.error('Validation request failed:', err);
-      setApiError(err.message || 'Unable to connect to backend validation API.');
+      setApiError(
+        maskErrorMessage(
+          err,
+          'Service is temporarily busy. Please try again in a moment.'
+        )
+      );
     } finally {
       setIsValidating(false);
     }

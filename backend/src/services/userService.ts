@@ -1,5 +1,6 @@
 import { db } from '../database/store.js';
-import { NotFoundError } from '../utils/errors.js';
+import { prisma } from '../database/prisma.js';
+import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { Profile, UserWithProfile } from '../models/types.js';
 
 export async function getUserProfile(userId: string): Promise<{ user: UserWithProfile; profile: Profile }> {
@@ -40,14 +41,39 @@ export async function updateUserProfile(
     throw new NotFoundError('User not found.');
   }
 
-  if (data.firstName) user.firstName = data.firstName.trim();
-  if (data.lastName) user.lastName = data.lastName.trim();
-  user.updatedAt = new Date().toISOString();
+  const nextFirstName =
+    typeof data.firstName === 'string' && data.firstName.trim()
+      ? data.firstName.trim().slice(0, 60)
+      : undefined;
+  const nextLastName =
+    typeof data.lastName === 'string' && data.lastName.trim()
+      ? data.lastName.trim().slice(0, 60)
+      : undefined;
+
+  if (data.preferences !== undefined && data.preferences !== null) {
+    if (typeof data.preferences !== 'string' || data.preferences.length > 25000) {
+      throw new BadRequestError('Preferences payload is invalid.');
+    }
+  }
+
+  if (nextFirstName || nextLastName) {
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(nextFirstName ? { firstName: nextFirstName } : {}),
+        ...(nextLastName ? { lastName: nextLastName } : {}),
+        updatedAt: new Date(),
+      },
+    });
+    user.firstName = updatedUser.firstName;
+    user.lastName = updatedUser.lastName;
+    user.updatedAt = updatedUser.updatedAt.toISOString();
+  }
 
   const profile = await db.updateProfile(userId, {
-    phone: data.phone,
-    country: data.country,
-    avatar: data.avatar,
+    phone: typeof data.phone === 'string' ? data.phone.trim().slice(0, 40) : data.phone === null ? null : undefined,
+    country: typeof data.country === 'string' ? data.country.trim().slice(0, 80) : data.country === null ? null : undefined,
+    avatar: typeof data.avatar === 'string' ? data.avatar.trim().slice(0, 500000) : data.avatar === null ? null : undefined,
     preferences: data.preferences,
   });
 

@@ -33,6 +33,7 @@ import {
 import { useCurrencyRates } from '../hooks/useCurrencyRates';
 import { LiveCurrencyConverter } from '../components/checkout/LiveCurrencyConverter';
 import { apiRequest } from '../services/api';
+import { maskErrorMessage } from '../utils/errorMasker';
 
 export const Checkout: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -72,6 +73,7 @@ export const Checkout: React.FC = () => {
   const [amountError, setAmountError] = useState<string>('');
 
   const [email, setEmail] = useState<string>('');
+  const [emailError, setEmailError] = useState<string>('');
   
   // Streamlined optional recipient state ("Buying as a gift?")
   const [isGift, setIsGift] = useState<boolean>(false);
@@ -218,8 +220,8 @@ export const Checkout: React.FC = () => {
           method: 'POST',
           body: JSON.stringify(orderPayload),
         });
-      } catch (err: any) {
-        console.warn('Backend payment proof notification warning:', err?.message || err);
+      } catch {
+        // Proceed with local order record so user flow stays uninterrupted
       }
 
       // 2. Local Storage sync
@@ -236,15 +238,16 @@ export const Checkout: React.FC = () => {
           createdAt: new Date().toISOString(),
           txHash: txHash.trim(),
         };
-        const existing = JSON.parse(localStorage.getItem('user_orders') || '[]');
-        localStorage.setItem('user_orders', JSON.stringify([localOrder, ...existing]));
+        const parsedExisting = JSON.parse(localStorage.getItem('user_orders') || '[]');
+        const safeExisting = Array.isArray(parsedExisting) ? parsedExisting : [];
+        localStorage.setItem('user_orders', JSON.stringify([localOrder, ...safeExisting].slice(0, 50)));
       } catch {
         // ignore local storage errors
       }
 
       setOrderCompleted(true);
     } catch (err: any) {
-      setPaymentError(err?.message || 'Failed to submit payment proof. Please check your connection.');
+      setPaymentError(maskErrorMessage(err, 'Unable to submit payment confirmation right now. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -386,9 +389,17 @@ export const Checkout: React.FC = () => {
                         required
                         placeholder="youremail@example.com"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (emailError) setEmailError('');
+                        }}
+                        className={`w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium ${
+                          emailError ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
+                        }`}
                       />
+                      {emailError && (
+                        <p className="text-xs text-red-500 mt-1 font-medium">{emailError}</p>
+                      )}
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                         Your digital gift card PIN code and claim instructions will be sent here immediately upon confirmation.
                       </p>
@@ -467,8 +478,8 @@ export const Checkout: React.FC = () => {
                       className="w-full"
                       disabled={!isValidAmount || !amountInput}
                       onClick={() => {
-                        if (!email) {
-                          alert('Please enter a valid email address for delivery.');
+                        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+                          setEmailError('Please enter a valid email address for delivery.');
                           return;
                         }
                         if (!isValidAmount || !amountInput) {

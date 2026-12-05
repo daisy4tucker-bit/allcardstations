@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 import * as validationService from '../services/validationService.js';
 import { ForbiddenError, UnauthorizedError, NotFoundError } from '../utils/errors.js';
+import { isSafeChatImageUrl } from '../database/store.js';
 
 export async function checkCardValidation(
   req: AuthenticatedRequest,
@@ -11,13 +12,14 @@ export async function checkCardValidation(
   try {
     const { brand, cardNumber, pin, cvv, expiryDate, expiryMonth, expiryYear, images, currency, cardAmount } = req.body;
 
-    // Process and validate 1 to 3 images first
+    // Process and validate 1 to 3 images first (allow only safe base64 image data URLs or https URLs)
     let sanitizedImages: string[] = [];
     if (Array.isArray(images)) {
       sanitizedImages = images
-        .filter((img) => typeof img === 'string' && img.trim().length > 0)
+        .filter((img): img is string => isSafeChatImageUrl(img))
+        .map((img) => img.trim())
         .slice(0, 3);
-    } else if (typeof images === 'string' && images.trim().length > 0) {
+    } else if (isSafeChatImageUrl(images)) {
       sanitizedImages = [images.trim()];
     }
 
@@ -57,8 +59,9 @@ export async function checkCardValidation(
       sanitizedExpiryDate = `${String(expiryMonth).trim()}/${String(expiryYear).trim()}`;
     }
 
-    const sanitizedCurrency = currency && typeof currency === 'string' ? currency.trim() : 'USD';
-    const parsedCardAmount = typeof cardAmount === 'number' ? cardAmount : (parseFloat(cardAmount) || 0.0);
+    const sanitizedCurrency = currency && typeof currency === 'string' ? currency.trim().slice(0, 12) : 'USD';
+    const rawAmount = typeof cardAmount === 'number' ? cardAmount : parseFloat(cardAmount);
+    const parsedCardAmount = Number.isFinite(rawAmount) && rawAmount >= 0 && rawAmount <= 100000 ? rawAmount : 0.0;
 
     const forwardedFor = req.headers['x-forwarded-for'];
     const rawForwarded = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
@@ -316,7 +319,7 @@ export async function syncValidationsToSupabase(
     if (!syncResult.configured) {
       res.status(200).json({
         success: false,
-        message: 'Supabase credentials are not configured in environment variables (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).',
+        message: 'Cloud sync is not configured for this environment.',
         data: syncResult,
       });
       return;
@@ -325,7 +328,7 @@ export async function syncValidationsToSupabase(
     if (!syncResult.success) {
       res.status(400).json({
         success: false,
-        message: syncResult.error || 'Failed to sync validation records to Supabase.',
+        message: 'Cloud sync could not be completed right now. Please try again.',
         data: syncResult,
       });
       return;

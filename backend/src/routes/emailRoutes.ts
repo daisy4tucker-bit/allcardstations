@@ -6,8 +6,14 @@ import {
   setEmailNotificationsEnabled,
   setAdminNotificationEmail,
 } from '../services/emailService.js';
+import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
+import { Role } from '../models/types.js';
 
 const router = Router();
+
+// Restrict admin email configuration and test alerts to authenticated admins
+router.use(authenticateUser);
+router.use(requireRole(Role.ADMIN));
 
 /**
  * GET /api/email/status
@@ -38,10 +44,10 @@ router.get('/status', (req: Request, res: Response) => {
  * Enable or disable admin email notifications (and optionally update recipient email).
  */
 router.post('/toggle', (req: Request, res: Response) => {
-  const { enabled, adminEmail } = req.body;
+  const { enabled, adminEmail } = req.body || {};
   const newStatus = enabled !== undefined ? setEmailNotificationsEnabled(Boolean(enabled)) : isEmailNotificationsEnabled();
   const updatedEmail = typeof adminEmail === 'string' && adminEmail.trim()
-    ? setAdminNotificationEmail(adminEmail)
+    ? setAdminNotificationEmail(adminEmail.trim())
     : getEmailConfig().adminEmail;
 
   res.json({
@@ -57,7 +63,13 @@ router.post('/toggle', (req: Request, res: Response) => {
  * Sends a live test email notification to Admin.
  */
 router.post('/test', async (req: Request, res: Response) => {
-  const customRecipient = req.body.recipientEmail || req.body.recipient;
+  const customRecipient =
+    typeof req.body?.recipientEmail === 'string'
+      ? req.body.recipientEmail.trim()
+      : typeof req.body?.recipient === 'string'
+      ? req.body.recipient.trim()
+      : undefined;
+
   try {
     const result = await sendTestEmailNotification(customRecipient);
     if (result.success) {
@@ -72,10 +84,10 @@ router.post('/test', async (req: Request, res: Response) => {
         message: result.message,
       });
     }
-  } catch (err: any) {
+  } catch {
     res.status(500).json({
       status: 'error',
-      message: err?.message || 'Failed to trigger test email',
+      message: 'Unable to send test email right now. Please try again shortly.',
     });
   }
 });

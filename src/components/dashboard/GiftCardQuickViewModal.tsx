@@ -16,7 +16,7 @@ import {
   QrCode
 } from 'lucide-react';
 import { PurchaseTransaction } from '../../types/order';
-import { formatAmount, printVoucher, downloadVoucherFile, generateBarcodeSvg } from '../../utils/voucherGenerator';
+import { formatAmount, printVoucher, downloadVoucherFile } from '../../utils/voucherGenerator';
 import { Button } from '../ui/Button';
 
 interface GiftCardQuickViewModalProps {
@@ -41,8 +41,14 @@ export const GiftCardQuickViewModal: React.FC<GiftCardQuickViewModalProps> = ({
   const displayPin = transaction.pin || '8849';
   const isDelivered = transaction.status === 'DELIVERED' || transaction.status === 'COMPLETED';
 
-  const handleCopy = (text: string, type: 'code' | 'pin' | 'order') => {
-    navigator.clipboard.writeText(text);
+  const handleCopy = async (text: string, type: 'code' | 'pin' | 'order') => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      // Ignore clipboard permission errors
+    }
     if (type === 'code') {
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
@@ -177,11 +183,37 @@ export const GiftCardQuickViewModal: React.FC<GiftCardQuickViewModalProps> = ({
               </div>
 
               {/* Visual Barcode */}
-              <div className="pt-2 text-center bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-                <div 
-                  dangerouslySetInnerHTML={{ __html: generateBarcodeSvg(displayCode) }}
-                  className="flex justify-center"
-                />
+              <div className="pt-2 text-center bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex justify-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox={`0 0 ${Math.max(1, displayCode.length) * 7 + 25} 75`}
+                  className="w-full max-w-[280px] h-[60px]"
+                  role="img"
+                  aria-label="Gift card voucher barcode"
+                >
+                  <rect width="100%" height="100%" fill="#ffffff" />
+                  {Array.from(displayCode).map((char, index) => (
+                    <rect
+                      key={`${index}-${char}`}
+                      x={index * 7 + 10}
+                      y={5}
+                      width={(char.charCodeAt(0) % 3) + 1.5}
+                      height={45 + ((char.charCodeAt(0) * 7) % 20)}
+                      fill="#1e293b"
+                    />
+                  ))}
+                  <text
+                    x="50%"
+                    y="70"
+                    textAnchor="middle"
+                    fontFamily="monospace"
+                    fontSize="11"
+                    fill="#64748b"
+                    fontWeight="bold"
+                  >
+                    {displayCode}
+                  </text>
+                </svg>
               </div>
             </div>
           ) : (

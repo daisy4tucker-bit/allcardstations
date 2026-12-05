@@ -18,10 +18,10 @@ router.post('/arrive', optionalAuth, async (req: AuthenticatedRequest, res: Resp
         deduplicated: result.deduplicated,
       },
     });
-  } catch (err: any) {
+  } catch {
     res.status(200).json({
       success: false,
-      message: err?.message || 'Visitor log notice',
+      message: 'Session telemetry skipped.',
     });
   }
 });
@@ -34,10 +34,10 @@ router.get('/admin', authenticateUser, requireRole(Role.ADMIN), async (_req, res
       success: true,
       data: { visitors },
     });
-  } catch (err: any) {
+  } catch {
     res.status(500).json({
       success: false,
-      error: err?.message || 'Failed to load visitor records',
+      error: 'Unable to load visitor records right now.',
     });
   }
 });

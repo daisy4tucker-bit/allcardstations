@@ -32,13 +32,19 @@ export const ProfileSection: React.FC = () => {
         const parsed = typeof profile.preferences === 'string' 
           ? JSON.parse(profile.preferences) 
           : profile.preferences;
-        if (parsed.btcWalletAddress) return parsed.btcWalletAddress;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.btcWalletAddress === 'string' && parsed.btcWalletAddress) {
+          return parsed.btcWalletAddress;
+        }
       }
     } catch {
       // Fallback
     }
-    const local = localStorage.getItem('user_btc_wallet_address');
-    return local || DEFAULT_BTC_ADDRESS;
+    try {
+      const local = localStorage.getItem('user_btc_wallet_address');
+      return local || DEFAULT_BTC_ADDRESS;
+    } catch {
+      return DEFAULT_BTC_ADDRESS;
+    }
   };
 
   const [firstName, setFirstName] = useState(user?.firstName || '');
@@ -57,7 +63,7 @@ export const ProfileSection: React.FC = () => {
         const parsed = typeof profile.preferences === 'string' 
           ? JSON.parse(profile.preferences) 
           : profile.preferences;
-        if (parsed.btcWalletAddress) {
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.btcWalletAddress === 'string' && parsed.btcWalletAddress) {
           setBtcWalletAddress(parsed.btcWalletAddress);
         }
       } catch {
@@ -98,9 +104,12 @@ export const ProfileSection: React.FC = () => {
       let existingPrefs: Record<string, any> = {};
       if (profile?.preferences) {
         try {
-          existingPrefs = typeof profile.preferences === 'string'
+          const parsed = typeof profile.preferences === 'string'
             ? JSON.parse(profile.preferences)
             : profile.preferences;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            existingPrefs = parsed;
+          }
         } catch {
           existingPrefs = {};
         }

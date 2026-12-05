@@ -16,6 +16,7 @@ import { CustomerServiceChat } from './components/common/CustomerServiceChat';
 import { TranslationBanner } from './components/common/TranslationBanner';
 import { SecretAdminLoginModal } from './components/common/SecretAdminLoginModal';
 import { VisitorTracker } from './components/common/VisitorTracker';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // Pages
 import { Home } from './pages/Home';
@@ -37,13 +38,14 @@ import { Sitemap } from './pages/Sitemap';
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AccentThemeProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <BrowserRouter>
-            <ScrollToTop />
-            <VisitorTracker />
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AccentThemeProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <BrowserRouter>
+              <ScrollToTop />
+              <VisitorTracker />
             <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200">
               <Navbar />
               <TranslationBanner />
@@ -89,6 +91,7 @@ export default function App() {
         </LanguageProvider>
       </AccentThemeProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

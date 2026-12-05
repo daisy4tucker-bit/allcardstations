@@ -161,10 +161,13 @@ export const PurchaseHistoryTimeline: React.FC = () => {
       try {
         const stored = localStorage.getItem('user_orders');
         if (stored) {
-          localOrders = JSON.parse(stored);
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            localOrders = parsed;
+          }
         }
-      } catch (err) {
-        console.warn('Could not read user_orders from localStorage:', err);
+      } catch {
+        localOrders = [];
       }
 
       // 3. Format and Merge orders

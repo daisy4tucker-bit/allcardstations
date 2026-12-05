@@ -398,8 +398,8 @@ export async function checkSupabaseHealth(): Promise<{
         url,
         tableReady: false,
         message: isTableMissing
-          ? `Supabase connected, but table '${tableName}' has not been created yet in your Supabase project.`
-          : `Supabase notice: ${error.message}`,
+          ? `Cloud storage connected, but table '${tableName}' is not initialized yet.`
+          : 'Cloud storage notice: unable to verify table readiness right now.',
         ...envInfo,
       };
     }
@@ -409,20 +409,17 @@ export async function checkSupabaseHealth(): Promise<{
       configured: true,
       url,
       tableReady: true,
-      message: `Supabase connected and table '${tableName}' is active and ready.`,
+      message: `Cloud storage connected and table '${tableName}' is active and ready.`,
       ...envInfo,
     };
-  } catch (err: any) {
+  } catch {
     lastConnectionCheckFailed = true;
     lastFailureTimestamp = Date.now();
-    const isFetchFail = err?.message?.includes('fetch failed') || err?.name === 'TypeError';
     return {
       configured: true,
       url,
       tableReady: false,
-      message: isFetchFail
-        ? 'Unable to connect to Supabase remote server (network/fetch error). Local SQLite database is active.'
-        : err?.message || 'Error checking Supabase table status.',
+      message: 'Unable to reach cloud storage right now. Local database is active.',
       ...envInfo,
     };
   }

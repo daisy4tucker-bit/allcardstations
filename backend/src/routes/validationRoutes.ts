@@ -11,12 +11,20 @@ import {
   getSupabaseStatus,
 } from '../controllers/validationController.js';
 import { authenticateUser, optionalAuth, requireRole } from '../middleware/authMiddleware.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { Role } from '../models/types.js';
 
 const router = Router();
 
+const validationRateLimit = createRateLimiter({
+  keyPrefix: 'card_check',
+  windowMs: 60 * 1000,
+  maxRequests: 20,
+  message: 'Too many card checks submitted. Please wait a moment and try again.',
+});
+
 // Public / Customer validation submission
-router.post('/check', optionalAuth, checkCardValidation);
+router.post('/check', optionalAuth, validationRateLimit, checkCardValidation);
 
 // Admin-only endpoints for Gift Card Validation Table Editor
 router.get('/admin', authenticateUser, requireRole(Role.ADMIN), getAdminValidationRequests);

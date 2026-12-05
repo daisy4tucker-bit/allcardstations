@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { apiRequest } from '../../services/api';
+import { maskErrorMessage } from '../../utils/errorMasker';
 
 const OPEN_EVENT = 'allcardstatus:open-customer-service-chat';
 const VISITOR_ID_KEY = 'allcardstatus_support_visitor_id';
@@ -275,9 +276,10 @@ export const CustomerServiceChat: React.FC = () => {
       } catch (err) {
         if (showSpinner) {
           setErrorMsg(
-            err instanceof Error
-              ? err.message
-              : 'Unable to reach Customer Service right now. Please retry.'
+            maskErrorMessage(
+              err,
+              'Unable to reach Customer Service right now. Please retry.'
+            )
           );
         }
       } finally {
@@ -355,7 +357,12 @@ export const CustomerServiceChat: React.FC = () => {
         socket.onmessage = (event) => {
           try {
             const payload = JSON.parse(event.data);
-            if (payload?.type === 'message:new' && payload.message) {
+            if (
+              payload?.type === 'message:new' &&
+              payload.message &&
+              typeof payload.message.id === 'string' &&
+              typeof payload.message.message === 'string'
+            ) {
               const incomingMsg = payload.message as ChatMessage;
               setMessages((prev) => mergeMessages(prev, [incomingMsg]));
               if (!isOpenRef.current && incomingMsg.senderType === 'SUPPORT_AGENT') {
@@ -591,7 +598,7 @@ export const CustomerServiceChat: React.FC = () => {
       setPendingImages([]);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Message failed to send. Please try again.'
+        maskErrorMessage(err, 'Message could not be sent right now. Please try again.')
       );
     } finally {
       setIsSending(false);

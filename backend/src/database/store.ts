@@ -610,6 +610,12 @@ class DatabaseStore {
   }
 
   async updateConversationStatus(conversationId: string, status: ConversationStatus): Promise<Conversation | null> {
+    const existing = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { id: true },
+    });
+    if (!existing) return null;
+
     const updated = await prisma.conversation.update({
       where: { id: conversationId },
       data: {
@@ -710,6 +716,12 @@ class DatabaseStore {
     customId?: string,
     attachments?: string[]
   ): Promise<Message | null> {
+    const existingConv = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { id: true },
+    });
+    if (!existingConv) return null;
+
     const encodedContent = encodeChatMessageContent(messageText, attachments);
 
     const msg = customId
