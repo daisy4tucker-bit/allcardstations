@@ -57,6 +57,7 @@ export default function App() {
                   <Route path="/gift-cards/:slug" element={<GiftCardDetails />} />
                   <Route path="/validate" element={<ValidateCard />} />
                   <Route path="/verify" element={<ValidateCard />} />
+                  <Route path="/check" element={<ValidateCard />} />
                   <Route path="/swap" element={<SwapCard />} />
                   <Route path="/how-it-works" element={<HowItWorks />} />
                   <Route path="/about" element={<About />} />
@@ -96,4 +97,3 @@ export default function App() {
     </ErrorBoundary>
   );
 }
-
