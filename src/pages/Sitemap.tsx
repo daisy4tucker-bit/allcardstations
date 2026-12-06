@@ -69,6 +69,14 @@ export const Sitemap: React.FC = () => {
       icon: ShieldCheck,
     },
     {
+      title: 'Swap Gift Card',
+      path: '/swap',
+      description: 'Submit your current gift card details, select your desired replacement brand, and receive it via email.',
+      category: 'Core',
+      badge: 'Exchange',
+      icon: ArrowRight,
+    },
+    {
       title: 'How It Works',
       path: '/how-it-works',
       description: 'Step-by-step guide explaining digital delivery, checkout security, and card redemption.',
@@ -239,8 +247,8 @@ export const Sitemap: React.FC = () => {
   return (
     <PageContainer breadcrumbs={[{ label: 'Directory Sitemap' }]}>
       <SEO
-        title="HTML Sitemap & Directory Index – AllCardStatus"
-        description="Comprehensive index and directory of all digital gift card brands, categories, validation tools, legal policies, and technical resources on AllCardStatus."
+        title="Site Directory & Gift Card Brands | AllCardStatus"
+        description="Browse every AllCardStatus page, digital gift card brand storefront, category filter, and balance validation tool in one directory."
         canonicalPath="/sitemap"
       />
       <div className="py-8 sm:py-12 space-y-8 max-w-6xl mx-auto">

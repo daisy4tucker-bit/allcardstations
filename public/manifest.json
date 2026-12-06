@@ -1,7 +1,7 @@
 {
   "name": "AllCardStatus",
   "short_name": "AllCardStatus",
-  "description": "Digital Gift Card Marketplace & Instant Card Validation Portal",
+  "description": "Buy digital gift cards, swap cards between brands, and check gift card balance & status instantly.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",

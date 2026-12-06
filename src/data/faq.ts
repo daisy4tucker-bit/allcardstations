@@ -5,7 +5,7 @@ export const FAQS: FAQItem[] = [
     id: 'faq-1',
     category: 'General',
     question: 'What is AllCardStatus?',
-    answer: 'AllCardStatus is an independent digital gift card marketplace and validation platform where you can buy, send, and check your gift card status or balance for Apple, Steam, Amazon, PlayStation, Xbox, and top global brands with instant email delivery and secure checkout.',
+    answer: 'AllCardStatus is an independent digital gift card marketplace, swap exchange, and validation platform where you can buy, swap between brands, send, and check your gift card status or balance for Apple, Steam, Amazon, PlayStation, Xbox, and top global brands with instant email delivery and secure checkout.',
   },
   {
     id: 'faq-1b',
@@ -66,6 +66,18 @@ export const FAQS: FAQItem[] = [
     category: 'Validation',
     question: 'How does the gift card validation tool work?',
     answer: 'The Check Card Status suite performs rigorous format checks, brand-specific checksum evaluations, visual OCR extraction, and multi-tier security inspection to verify card structural integrity and balance status.',
+  },
+  {
+    id: 'faq-swap-1',
+    category: 'Swap Card',
+    question: 'How do I swap a gift card for another brand on AllCardStatus?',
+    answer: 'Open our Swap Card desk (/swap), enter the card brand, amount, currency, and redemption details (or card photos) of the gift card you currently have, select the preferred gift card brand and desired amount you want to swap to, and enter the email address where your desired card should be sent.',
+  },
+  {
+    id: 'faq-swap-2',
+    category: 'Swap Card',
+    question: 'Which gift cards can I swap and how will I receive my desired card?',
+    answer: 'You can submit Apple, Amazon, Steam, PlayStation, Xbox, Visa, Vanilla Visa, Razer Gold, Sephora, and 20+ other cards (or enter a custom brand) to swap into any preferred digital gift card. Once verified, the desired gift card code is delivered directly to the email address you entered.',
   },
   {
     id: 'faq-9',

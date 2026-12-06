@@ -622,7 +622,7 @@ export const CustomerServiceChat: React.FC = () => {
 
   return (
     <>
-      {/* Floating Customer Service Badge Launcher */}
+      {/* Compact Floating 24/7 Support Badge Launcher */}
       {!isOpen && (
         <button
           type="button"
@@ -631,13 +631,80 @@ export const CustomerServiceChat: React.FC = () => {
             setIsOpen(true);
             setUnreadCount(0);
           }}
-          aria-label="Open Customer Service chat"
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 sm:bottom-5 sm:right-5 z-40 min-h-[46px] max-w-[calc(100vw-2rem)] px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-blue-950/25 border border-blue-400/30 flex items-center gap-2 sm:gap-2.5 whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+          title="24/7 Customer Service"
+          aria-label="Open 24/7 Customer Service chat"
+          className="group fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 sm:bottom-5 sm:right-5 z-40 w-[54px] h-[54px] sm:w-[58px] sm:h-[58px] rounded-full bg-white hover:scale-105 active:scale-95 border-[2.5px] border-[#06B6D4] shadow-lg shadow-slate-900/20 flex items-center justify-center transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4] focus-visible:ring-offset-2"
         >
-          <Headphones className="w-4 h-4 shrink-0" />
-          <span>Customer Service</span>
+          <svg
+            viewBox="0 0 64 64"
+            className="w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] pointer-events-none select-none"
+            aria-hidden="true"
+          >
+            {/* Headset headband */}
+            <path
+              d="M15 32 C15 19, 22 12, 32 12 C42 12, 49 19, 49 32"
+              fill="none"
+              stroke="#1E293B"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            {/* Left earcup */}
+            <rect x="11.5" y="27" width="5.5" height="10" rx="2.75" fill="#1E293B" />
+            {/* Right earcup */}
+            <rect x="47" y="27" width="5.5" height="10" rx="2.75" fill="#1E293B" />
+            {/* Microphone boom */}
+            <path
+              d="M49.5 36.5 C48.5 45, 43 49.5, 36.5 50"
+              fill="none"
+              stroke="#1E293B"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+            <circle cx="35.5" cy="50" r="2.3" fill="#1E293B" />
+
+            {/* Speech bubble */}
+            <path
+              d="M32 17 C23.2 17 17.5 22.7 17.5 30.2 C17.5 34.4 19.3 37.8 22.1 40.1 L19.8 46.8 L27.2 43.2 C28.7 43.6 30.3 43.8 32 43.8 C40.8 43.8 46.5 38.1 46.5 30.2 C46.5 22.7 40.8 17 32 17 Z"
+              fill="#0891B2"
+            />
+
+            {/* 24/7 Support crisp centered label */}
+            <text
+              x="32"
+              y="30"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="10.5"
+              fontWeight="800"
+              fontStyle="italic"
+              fontFamily="system-ui, -apple-system, sans-serif"
+              letterSpacing="-0.4"
+            >
+              24/7
+            </text>
+            <text
+              x="32"
+              y="38.5"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="6.5"
+              fontWeight="700"
+              fontStyle="italic"
+              fontFamily="system-ui, -apple-system, sans-serif"
+            >
+              Support
+            </text>
+          </svg>
+
+          {/* Live Online Status Dot (Bottom-Right) */}
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white shadow-xs" />
+          </span>
+
+          {/* Unread Reply Count Badge (Top-Right) */}
           {unreadCount > 0 && (
-            <span className="ml-0.5 px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[11px] font-bold leading-none tabular-nums">
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white shadow-sm tabular-nums">
               {unreadCount}
             </span>
           )}

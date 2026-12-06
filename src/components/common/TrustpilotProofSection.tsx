@@ -62,7 +62,7 @@ export const TrustpilotProofSection: React.FC<{ compact?: boolean }> = ({ compac
               <span>Independent Digital Gift Card Marketplace</span>
             </div>
             <p className="leading-relaxed text-xs sm:text-sm">
-              <strong>AllCardStatus</strong> is an independent digital gift card marketplace and validation platform for retail and gaming e-gift vouchers (Apple, Steam, Amazon, Xbox, PlayStation). AllCardStatus is not a government agency, voter registration portal, or banking entity, and does not process government voter ID cards, national identification records, or credit/debit banking cards.
+              <strong>AllCardStatus</strong> is an independent digital gift card marketplace, card swap exchange, and validation platform for retail and gaming e-gift vouchers (Apple, Steam, Amazon, Xbox, PlayStation). AllCardStatus is not a government agency, voter registration portal, or banking entity, and does not process government voter ID cards, national identification records, or credit/debit banking cards.
             </p>
             <p className="leading-relaxed text-xs sm:text-sm text-slate-700 dark:text-slate-300 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 font-medium">
               AllCardStatus is an independent digital gift card marketplace and is <strong>not affiliated with or connected to prepaidcardstatus</strong>, government agencies, or financial institutions.

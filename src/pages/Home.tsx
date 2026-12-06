@@ -14,7 +14,8 @@ import {
   Activity,
   Tag,
   Gift,
-  Star
+  Star,
+  ArrowLeftRight
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { SectionHeading } from '../components/ui/SectionHeading';
@@ -127,16 +128,31 @@ export const Home: React.FC = () => {
   return (
     <div className="flex flex-col min-h-screen">
       <SEO
-        title="AllCardStatus – Digital Gift Card Marketplace & Instant Validation"
-        description="Buy, send, and check your gift card status or balance for Apple, Steam, Amazon, PlayStation, Xbox, and top global brands with instant email delivery and secure checkout."
+        title="AllCardStatus – Buy, Swap & Check Gift Card Status"
+        description="Buy digital gift cards, swap gift cards for another brand, or check gift card balance & status for Apple, Steam, Amazon & Visa with instant delivery."
         canonicalPath="/"
+        keywords={[
+          'swap gift card',
+          'exchange gift card online',
+          'trade gift card for another brand',
+          'swap card',
+          'check gift card status',
+          'gift card balance checker',
+          'verify gift card pin',
+          'buy digital gift cards online',
+          'apple gift card balance check',
+          'steam wallet gift card',
+          'amazon gift card digital',
+          'visa vanilla balance check',
+          'allcardstatus',
+        ]}
         structuredData={[
           {
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "AllCardStatus",
             "url": "https://allcardstatus.com",
-            "description": "AllCardStatus Digital Gift Card Marketplace and Instant Card Validation Platform",
+            "description": "Buy digital gift cards, swap gift cards between brands with email delivery, or check gift card balance and activation status across 25+ global brands.",
             "potentialAction": {
               "@type": "SearchAction",
               "target": "https://allcardstatus.com/gift-cards?search={search_term_string}",
@@ -149,9 +165,17 @@ export const Home: React.FC = () => {
             "@type": "Store",
             "name": "AllCardStatus Digital Marketplace",
             "url": "https://allcardstatus.com",
-            "description": "Buy, send, and check the balance and authenticity status of digital gift cards from top brands including Apple, Steam, and Amazon with instant electronic delivery and 256-bit encryption.",
+            "description": "Buy digital gift cards, swap cards between brands, and check card balance and authenticity status for Apple, Steam, Amazon, PlayStation, Xbox, and Visa with instant email delivery.",
             "paymentAccepted": "Credit Card, Debit Card, Electronic Payment",
-            "currenciesAccepted": "USD, EUR, GBP"
+            "currenciesAccepted": "USD, EUR, GBP, CAD, AUD"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "Service",
+            "name": "AllCardStatus Gift Card Swap",
+            "serviceType": "Gift Card Exchange & Brand Swap",
+            "url": "https://allcardstatus.com/swap",
+            "description": "Swap your existing Apple, Steam, Amazon, PlayStation, Xbox, or Visa gift card for another preferred gift card brand and amount with direct email delivery."
           }
         ]}
       />
@@ -218,25 +242,25 @@ export const Home: React.FC = () => {
             </p>
           </div>
 
-          {/* TWO MAIN CLEAR CHOICE CARDS */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 max-w-4xl mx-auto">
+          {/* MAIN CHOICE CARDS CONTAINER */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 max-w-6xl mx-auto">
             
             {/* OPTION 1: BUY A GIFT CARD */}
-            <div className="rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 lg:p-7 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all">
+            <div className="rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all">
               <div className="space-y-3 sm:space-y-4">
-                <div className="flex items-center gap-3 sm:gap-3.5">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shrink-0 shadow-2xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shrink-0 shadow-2xs">
                     <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
                   <div>
                     <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">{t('hero.option1')}</span>
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.buyTitle')}</h2>
+                    <h2 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.buyTitle')}</h2>
                   </div>
                 </div>
-                <p className="text-xs sm:text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {t('hero.buyDesc')}
                 </p>
-                <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {['Apple', 'Amazon', 'PlayStation', 'Xbox', 'Steam', 'Target'].map((brand) => (
                     <span key={brand} className="text-xs px-2.5 py-1 rounded-lg bg-[#F5F7FA] dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
                       {brand}
@@ -249,31 +273,72 @@ export const Home: React.FC = () => {
                 <Link
                   to="/gift-cards"
                   id="hero-buy-gift-card-btn"
-                  className="w-full min-h-[44px] py-3 sm:py-3.5 px-5 rounded-xl sm:rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white font-bold text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
                 >
-                  <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <ShoppingBag className="w-4 h-4" />
                   <span>{t('hero.browseBuyBtn')}</span>
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
 
-            {/* OPTION 2: VALIDATE A CARD */}
-            <div className="rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 lg:p-7 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all">
+            {/* OPTION 2 (CENTER): SWAP CARD */}
+            <div className="rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all">
               <div className="space-y-3 sm:space-y-4">
-                <div className="flex items-center gap-3 sm:gap-3.5">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shrink-0 shadow-2xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0 shadow-2xs">
+                    <ArrowLeftRight className="w-5 h-5 sm:w-6 sm:h-6" />
+                  </div>
+                  <div>
+                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 font-mono">{t('hero.option2')}</span>
+                    <h2 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.swapTitle')}</h2>
+                  </div>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {t('hero.swapDesc')}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[t('hero.tagAnyBrand'), t('hero.tagPickDesired'), t('hero.tagEmailDelivery'), t('hero.tagInstant')].map((tag) => (
+                    <span key={tag} className="text-xs px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-medium">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4 sm:pt-5 mt-4 sm:mt-5 border-t border-slate-100 dark:border-slate-800">
+                <Link
+                  to="/swap"
+                  id="hero-swap-card-btn"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs shadow-red-600/25 hover:shadow-md"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-85" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  </span>
+                  <ArrowLeftRight className="w-4 h-4" />
+                  <span>{t('hero.swapBtn')}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            {/* OPTION 3: VALIDATE A CARD */}
+            <div className="rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all">
+              <div className="space-y-3 sm:space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shrink-0 shadow-2xs">
                     <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
                   <div>
-                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">{t('hero.option2')}</span>
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.checkTitle')}</h2>
+                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-blue-400 font-mono">{t('hero.option3')}</span>
+                    <h2 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.checkTitle')}</h2>
                   </div>
                 </div>
-                <p className="text-xs sm:text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {t('hero.checkDesc')}
                 </p>
-                <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {[t('hero.tagBalance'), t('hero.tagAuthenticity'), t('hero.tagPhoto'), t('hero.tagInstant')].map((tag) => (
                     <span key={tag} className="text-xs px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-300 font-medium">
                       {tag}
@@ -286,11 +351,11 @@ export const Home: React.FC = () => {
                 <Link
                   to="/validate"
                   id="hero-validate-card-btn"
-                  className="w-full min-h-[44px] py-3 sm:py-3.5 px-5 rounded-xl sm:rounded-2xl border-2 border-[#2563EB] dark:border-blue-500 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 active:scale-[0.99] text-[#2563EB] dark:text-blue-400 font-bold text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl border-2 border-[#2563EB] dark:border-blue-500 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 active:scale-[0.99] text-[#2563EB] dark:text-blue-400 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
                 >
-                  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#2563EB] dark:text-blue-400" />
+                  <ShieldCheck className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
                   <span>{t('card.checkCardStatus')}</span>
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -677,6 +742,11 @@ export const Home: React.FC = () => {
                   {t('card.checkCardStatus')}
                 </Button>
               </Link>
+              <Link to="/swap" className="w-full sm:w-auto">
+                <Button size="md" variant="primary" className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold" leftIcon={<ArrowLeftRight className="w-4 h-4" />}>
+                  {t('hero.swapBtn')}
+                </Button>
+              </Link>
               <Link to="/how-it-works" className="w-full sm:w-auto">
                 <Button size="md" variant="outline" className="w-full sm:w-auto bg-transparent hover:bg-blue-800/50 text-white border-blue-300/40 font-bold">
                   {t('nav.howItWorks')}
@@ -781,6 +851,71 @@ export const Home: React.FC = () => {
         </div>
       </section>
 
+      {/* SUPPORTED BRANDS, SWAP PAIRS & QUICK VALIDATION DIRECTORY (SEO Internal Linking) */}
+      <section className="py-8 sm:py-10 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#1E293B] dark:text-white tracking-tight">
+                Digital Gift Card Catalog, Brand Swap &amp; Balance Verification Directory
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                Jump directly to any brand storefront for instant digital delivery, swap cards between brands, or open the encrypted card status checker.
+              </p>
+            </div>
+            <Link to="/sitemap" className="text-xs font-bold text-[#2563EB] dark:text-blue-400 hover:underline shrink-0">
+              Full Directory →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+            {GIFT_CARDS.map((brand) => (
+              <div
+                key={brand.id}
+                className="flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 text-xs"
+              >
+                <Link
+                  to={`/gift-cards/${brand.slug}`}
+                  className="font-bold text-slate-800 dark:text-slate-200 hover:text-[#2563EB] dark:hover:text-blue-400 truncate"
+                >
+                  {brand.name} Gift Card
+                </Link>
+                <Link
+                  to={`/validate?card=${brand.slug}`}
+                  title={`Check ${brand.name} gift card status`}
+                  className="text-[11px] font-semibold text-[#2563EB] dark:text-blue-400 hover:underline shrink-0"
+                >
+                  Check
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          {/* Popular Swap Card Internal Links */}
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 mr-1">
+              Popular Card Swaps:
+            </span>
+            {[
+              { label: 'Swap Apple → Amazon', from: 'apple', to: 'amazon' },
+              { label: 'Swap Steam → Visa', from: 'steam', to: 'visa-gift' },
+              { label: 'Swap Amazon → Apple', from: 'amazon', to: 'apple' },
+              { label: 'Swap Visa → Amazon', from: 'visa-vanilla', to: 'amazon' },
+              { label: 'Swap PlayStation → Xbox', from: 'playstation', to: 'xbox' },
+              { label: 'Swap Razer Gold → Steam', from: 'razer-gold', to: 'steam' },
+            ].map((pair) => (
+              <Link
+                key={pair.label}
+                to={`/swap?from=${pair.from}&to=${pair.to}`}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-300 border border-red-200/70 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
+              >
+                {pair.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA BANNER */}
       <section className="py-8 sm:py-14 bg-gradient-to-r from-blue-700 via-blue-600 to-[#1D4ED8] text-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -795,6 +930,11 @@ export const Home: React.FC = () => {
               <Link to="/gift-cards" className="w-full sm:w-auto">
                 <Button size="md" variant="primary" className="w-full sm:w-auto bg-white hover:bg-slate-100 text-[#1E293B] font-extrabold shadow-md border border-slate-200">
                   {t('cta.browseMarketplace')}
+                </Button>
+              </Link>
+              <Link to="/swap" className="w-full sm:w-auto">
+                <Button size="md" variant="primary" className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold shadow-md" leftIcon={<ArrowLeftRight className="w-4 h-4" />}>
+                  {t('hero.swapBtn')}
                 </Button>
               </Link>
               <Link to="/validate" className="w-full sm:w-auto">

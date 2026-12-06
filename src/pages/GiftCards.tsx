@@ -185,17 +185,17 @@ export const GiftCards: React.FC = () => {
   return (
     <PageContainer breadcrumbs={breadcrumbs}>
       <SEO
-        title="Buy Digital Gift Cards Online – Instant Email Delivery"
-        description="Browse authorized digital gift cards including Apple, Amazon, Steam, Visa, Xbox, PlayStation, and Razer Gold with cryptocurrency and secure checkout."
+        title="Buy Digital Gift Cards – Instant Delivery"
+        description="Shop official digital gift cards for Apple, Amazon, Steam, PlayStation, Xbox, Visa & 20+ global brands with instant email delivery and secure checkout."
         canonicalPath="/gift-cards"
-        keywords="buy gift cards, digital gift cards online, instant gift cards, apple gift cards, steam gift cards, crypto gift cards"
+        keywords="buy digital gift cards, instant gift cards online, apple gift card, amazon gift card, steam wallet card, playstation gift card, visa vanilla gift card, allcardstatus"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
           "name": "Digital Gift Card Marketplace Catalog",
           "url": "https://allcardstatus.com/gift-cards",
           "description": "Browse and buy verified digital gift cards online with instant email delivery.",
-          "hasPart": GIFT_CARDS.slice(0, 15).map((c) => ({
+          "hasPart": GIFT_CARDS.map((c) => ({
             "@type": "Product",
             "name": `${c.name} Gift Card`,
             "url": `https://allcardstatus.com/gift-cards/${c.slug}`

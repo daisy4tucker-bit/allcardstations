@@ -81,14 +81,15 @@ export const HowItWorks: React.FC = () => {
       ]}
     >
       <SEO
-        title="How It Works – Digital Gift Card Purchase & Instant Delivery Guide"
-        description="Learn how to buy, customize, pay with cryptocurrency or secure payment methods, and instantly receive verified digital gift cards in 4 simple steps."
+        title="How It Works – Buy, Swap & Check Cards"
+        description="Learn how to buy digital gift cards, swap cards between brands, check card status, and get verified codes delivered to your inbox in under 30 seconds."
         canonicalPath="/how-it-works"
+        keywords="how to swap gift cards, exchange gift card online, how to buy digital gift cards, how to check gift card balance, instant gift card delivery, verify gift card status, allcardstatus"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "HowTo",
-          "name": "How to Buy, Validate, and Redeem Digital Gift Cards on AllCardStatus",
-          "description": "Four simple steps to browse, order, securely pay, and instantly receive verified digital gift cards.",
+          "name": "How to Buy, Swap, Validate, and Redeem Digital Gift Cards on AllCardStatus",
+          "description": "Four simple steps to browse, buy or swap gift cards, securely submit, and instantly receive verified digital gift cards.",
           "step": steps.map((s, idx) => ({
             "@type": "HowToStep",
             "position": idx + 1,
@@ -100,7 +101,7 @@ export const HowItWorks: React.FC = () => {
       <SectionHeading
         tag="Simple & Transparent"
         title="How AllCardStatus Works"
-        subtitle="Sending, validating, and receiving digital gift cards has never been easier. Follow our four simple steps from discovery to instant redemption."
+        subtitle="Buying, swapping between brands, validating, and receiving digital gift cards has never been easier. Follow four simple steps from selection to instant email delivery."
         align="center"
         as="h1"
       />
@@ -174,6 +175,11 @@ export const HowItWorks: React.FC = () => {
             <Link to="/gift-cards" className="w-full sm:w-auto">
               <Button size="md" variant="primary" className="w-full sm:w-auto bg-indigo-500 hover:bg-indigo-600" rightIcon={<ArrowRight className="w-4 h-4" />}>
                 Browse Gift Cards
+              </Button>
+            </Link>
+            <Link to="/swap" className="w-full sm:w-auto">
+              <Button size="md" variant="primary" className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold">
+                Swap Gift Card
               </Button>
             </Link>
             <Link to="/faq" className="w-full sm:w-auto">

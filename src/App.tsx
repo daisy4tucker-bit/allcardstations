@@ -23,6 +23,7 @@ import { Home } from './pages/Home';
 import { GiftCards } from './pages/GiftCards';
 import { GiftCardDetails } from './pages/GiftCardDetails';
 import { ValidateCard } from './pages/ValidateCard';
+import { SwapCard } from './pages/SwapCard';
 import { HowItWorks } from './pages/HowItWorks';
 import { About } from './pages/About';
 import { FAQ } from './pages/FAQ';
@@ -56,6 +57,7 @@ export default function App() {
                   <Route path="/gift-cards/:slug" element={<GiftCardDetails />} />
                   <Route path="/validate" element={<ValidateCard />} />
                   <Route path="/verify" element={<ValidateCard />} />
+                  <Route path="/swap" element={<SwapCard />} />
                   <Route path="/how-it-works" element={<HowItWorks />} />
                   <Route path="/about" element={<About />} />
                   <Route path="/faq" element={<FAQ />} />

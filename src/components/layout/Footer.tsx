@@ -138,6 +138,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/swap" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
+                  {t('nav.swapCard')}
+                </Link>
+              </li>
+              <li>
                 <Link to="/validate" className="text-slate-500 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-blue-400 transition-colors">
                   {t('nav.checkStatus')}
                 </Link>

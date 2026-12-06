@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, ShieldCheck, ArrowRight, Activity, CheckCircle2, Lock } from 'lucide-react';
+import { ShoppingBag, ShieldCheck, ArrowRight, ArrowLeftRight, Activity, CheckCircle2, Lock } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface LiveEvent {
@@ -74,6 +74,32 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
     return () => clearInterval(interval);
   }, [isPaused]);
 
+  const playSwapBeep = () => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1180, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.13);
+      osc.onended = () => {
+        ctx.close().catch(() => {});
+      };
+    } catch {
+      // Ignore audio errors if blocked by browser autoplay policy
+    }
+  };
+
   const currentEvent = INITIAL_EVENTS[currentIndex];
 
   return (
@@ -84,13 +110,10 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* Top Bar: Live Status + Daily Metrics + Primary Actions */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3">
-        
-        {/* Left: Live Indicator & Symmetrical Daily Metrics */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 text-xs">
-          
-          {/* Top micro-bar on mobile: Live Indicator Badge */}
-          <div className="flex items-center justify-center sm:justify-start">
+      <div className="flex flex-col gap-2.5">
+        {/* Mobile & Tablet (< lg): LIVE TODAY badge + 2x2 grid with Swap Card at the intersection */}
+        <div className="lg:hidden space-y-2.5">
+          <div className="flex items-center justify-center">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] shrink-0">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -100,60 +123,183 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
             </div>
           </div>
 
-          {/* Symmetrical 50/50 Grid on Mobile, Inline on Tablet/Desktop */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3">
-            {/* Today's Orders Counter */}
-            <div className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 py-1.5 sm:py-1 rounded-lg border transition-colors ${
+          {showButtons ? (
+            <div className="relative grid grid-cols-2 gap-x-2.5 gap-y-6">
+              {/* Top-Left: Today's Orders Counter */}
+              <div className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border transition-colors ${
+                purchasedFlash
+                  ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-300 dark:border-blue-700'
+                  : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'
+              }`}>
+                <ShoppingBag className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400 shrink-0" />
+                <span className="text-slate-500 dark:text-slate-400 font-medium text-xs">Orders:</span>
+                <span className="font-bold text-slate-900 dark:text-white font-mono text-xs sm:text-sm">
+                  {todayPurchased.toLocaleString()}
+                </span>
+              </div>
+
+              {/* Top-Right: Today's Checks Counter */}
+              <div className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border transition-colors ${
+                verifiedFlash
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700'
+                  : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'
+              }`}>
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="text-slate-500 dark:text-slate-400 font-medium text-xs">Checks:</span>
+                <span className="font-bold text-[#2563EB] dark:text-blue-400 font-mono text-xs sm:text-sm">
+                  {todayVerified.toLocaleString()}
+                </span>
+              </div>
+
+              {/* Bottom-Left: Buy Gift Card */}
+              <Link
+                to="/gift-cards"
+                id="ticker-buy-gift-card-mobile-btn"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-white" />
+                <span>{t('card.buyGiftCard')}</span>
+              </Link>
+
+              {/* Bottom-Right: Check Card Status */}
+              <Link
+                to="/validate"
+                id="ticker-validate-card-mobile-btn"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-white" />
+                <span>{t('card.checkCardStatus')}</span>
+              </Link>
+
+              {/* Center Intersection Point: Red Swap Card Button with Beep Effect */}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-red-500/60 animate-ping pointer-events-none"
+                />
+                <Link
+                  to="/swap"
+                  id="ticker-swap-card-intersection-btn"
+                  onClick={playSwapBeep}
+                  className="relative inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-[11px] sm:text-xs border-2 border-white dark:border-slate-900 shadow-lg shadow-red-600/35 transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-85" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  </span>
+                  <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-white" />
+                  <span>{t('hero.swapBtn')}</span>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors ${
+                purchasedFlash
+                  ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-300 dark:border-blue-700'
+                  : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'
+              }`}>
+                <ShoppingBag className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400 shrink-0" />
+                <span className="text-slate-500 dark:text-slate-400 font-medium text-xs">Orders:</span>
+                <span className="font-bold text-slate-900 dark:text-white font-mono text-xs sm:text-sm">
+                  {todayPurchased.toLocaleString()}
+                </span>
+              </div>
+              <div className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors ${
+                verifiedFlash
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700'
+                  : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'
+              }`}>
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="text-slate-500 dark:text-slate-400 font-medium text-xs">Checks:</span>
+                <span className="font-bold text-[#2563EB] dark:text-blue-400 font-mono text-xs sm:text-sm">
+                  {todayVerified.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop (lg+): Horizontal Bar with Swap Card situated at center */}
+        <div className="hidden lg:flex items-center justify-between gap-3">
+          {/* Left: Live Indicator & Daily Metrics */}
+          <div className="flex items-center gap-3 text-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] shrink-0">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="font-mono uppercase font-bold tracking-wider">{t('ticker.liveToday')}</span>
+            </div>
+
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition-colors ${
               purchasedFlash
                 ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-300 dark:border-blue-700'
                 : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'
             }`}>
               <ShoppingBag className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400 shrink-0" />
               <span className="text-slate-500 dark:text-slate-400 font-medium text-xs">Orders:</span>
-              <span className="font-bold text-slate-900 dark:text-white font-mono text-xs sm:text-sm">
+              <span className="font-bold text-slate-900 dark:text-white font-mono text-sm">
                 {todayPurchased.toLocaleString()}
               </span>
             </div>
 
-            {/* Today's Checks Counter */}
-            <div className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 py-1.5 sm:py-1 rounded-lg border transition-colors ${
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition-colors ${
               verifiedFlash
                 ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700'
                 : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'
             }`}>
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="text-slate-500 dark:text-slate-400 font-medium text-xs">Checks:</span>
-              <span className="font-bold text-[#2563EB] dark:text-blue-400 font-mono text-xs sm:text-sm">
+              <span className="font-bold text-[#2563EB] dark:text-blue-400 font-mono text-sm">
                 {todayVerified.toLocaleString()}
               </span>
             </div>
           </div>
 
+          {/* Right: Action Buttons with Swap Card centered at intersection */}
+          {showButtons && (
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Link
+                to="/gift-cards"
+                id="ticker-buy-gift-card-btn"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-white" />
+                <span>{t('card.buyGiftCard')}</span>
+              </Link>
+
+              <div className="relative inline-flex">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-red-500/55 animate-ping pointer-events-none"
+                />
+                <Link
+                  to="/swap"
+                  id="ticker-swap-card-btn"
+                  onClick={playSwapBeep}
+                  className="relative inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-red-600/30 hover:shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-85" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  </span>
+                  <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-white" />
+                  <span>{t('hero.swapBtn')}</span>
+                </Link>
+              </div>
+
+              <Link
+                to="/validate"
+                id="ticker-validate-card-btn"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-white" />
+                <span>{t('card.checkCardStatus')}</span>
+              </Link>
+            </div>
+          )}
         </div>
-
-        {/* Right: Modern, High-Recognition Action Buttons (50/50 on mobile, inline on desktop) */}
-        {showButtons && (
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <Link
-              to="/gift-cards"
-              id="ticker-buy-gift-card-btn"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-[11px] sm:text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
-            >
-              <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-white" />
-              <span>{t('card.buyGiftCard')}</span>
-            </Link>
-
-            <Link
-              to="/validate"
-              id="ticker-validate-card-btn"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[11px] sm:text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-white" />
-              <span>{t('card.checkCardStatus')}</span>
-            </Link>
-          </div>
-        )}
-
       </div>
 
       {/* Bottom Bar: Streamlined Modest Live Card Transaction Feed */}

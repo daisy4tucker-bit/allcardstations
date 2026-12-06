@@ -57,6 +57,7 @@ export const Navbar: React.FC = () => {
     { name: t('nav.home'), idKey: 'home', path: '/' },
     { name: t('nav.giftCards'), idKey: 'gift-cards', path: '/gift-cards' },
     { name: t('nav.checkStatus'), idKey: 'check-card-status', path: '/validate' },
+    { name: t('nav.swapCard'), idKey: 'swap-card', path: '/swap' },
     { name: t('nav.howItWorks'), idKey: 'how-it-works', path: '/how-it-works' },
     { name: t('nav.about'), idKey: 'about', path: '/about' },
     { name: t('nav.faq'), idKey: 'faq', path: '/faq' },

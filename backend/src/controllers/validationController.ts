@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 import * as validationService from '../services/validationService.js';
 import { ForbiddenError, UnauthorizedError, NotFoundError } from '../utils/errors.js';
 import { isSafeChatImageUrl } from '../database/store.js';
+import { validateBrandCardRequirements } from '../../../src/utils/cardRequirementValidator.js';
 
 export async function checkCardValidation(
   req: AuthenticatedRequest,
@@ -96,6 +97,220 @@ export async function checkCardValidation(
         imagesCount: record.images.length,
         currency: record.currency,
         cardAmount: record.cardAmount,
+        createdAt: record.createdAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function submitCardSwapRequest(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const {
+      brand,
+      cardNumber,
+      pin,
+      cvv,
+      expiryDate,
+      expiryMonth,
+      expiryYear,
+      images,
+      currency,
+      cardAmount,
+      swapToBrand,
+      swapToCurrency,
+      swapToAmount,
+      deliveryEmail,
+      notes,
+    } = req.body;
+
+    let sanitizedImages: string[] = [];
+    if (Array.isArray(images)) {
+      sanitizedImages = images
+        .filter((img): img is string => isSafeChatImageUrl(img))
+        .map((img) => img.trim())
+        .slice(0, 3);
+    } else if (isSafeChatImageUrl(images)) {
+      sanitizedImages = [images.trim()];
+    }
+
+    if (!brand || typeof brand !== 'string' || !brand.trim()) {
+      res.status(400).json({ success: false, error: 'Please select or enter the gift card brand you currently have.' });
+      return;
+    }
+
+    const hasCardNumber = typeof cardNumber === 'string' && cardNumber.trim().length > 0;
+    const hasImages = sanitizedImages.length > 0;
+
+    if (!hasCardNumber && !hasImages) {
+      res.status(400).json({
+        success: false,
+        error: 'Please enter the card number/code you have or upload at least one card photo.',
+      });
+      return;
+    }
+
+    if (!swapToBrand || typeof swapToBrand !== 'string' || !swapToBrand.trim()) {
+      res.status(400).json({
+        success: false,
+        error: 'Please select the preferred gift card you want to swap to.',
+      });
+      return;
+    }
+
+    const emailCandidate = typeof deliveryEmail === 'string' ? deliveryEmail.trim() : '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailCandidate || !emailRegex.test(emailCandidate) || emailCandidate.length > 180) {
+      res.status(400).json({
+        success: false,
+        error: 'Please provide a valid email address where you want your desired card sent.',
+      });
+      return;
+    }
+
+    const hasRawAmount =
+      cardAmount !== undefined && cardAmount !== null && String(cardAmount).trim() !== '';
+    const rawAmount = typeof cardAmount === 'number' ? cardAmount : parseFloat(String(cardAmount ?? ''));
+    if (hasRawAmount && (!Number.isFinite(rawAmount) || rawAmount < 0 || rawAmount > 100000)) {
+      res.status(400).json({
+        success: false,
+        error: 'Please enter a valid card value between 0 and 100,000.',
+      });
+      return;
+    }
+    const parsedCardAmount =
+      Number.isFinite(rawAmount) && rawAmount >= 0 && rawAmount <= 100000 ? rawAmount : 0.0;
+
+    const hasRawSwapToAmount =
+      swapToAmount !== undefined && swapToAmount !== null && String(swapToAmount).trim() !== '';
+    const rawSwapToAmount =
+      typeof swapToAmount === 'number' ? swapToAmount : parseFloat(String(swapToAmount ?? ''));
+    if (
+      hasRawSwapToAmount &&
+      (!Number.isFinite(rawSwapToAmount) || rawSwapToAmount <= 0 || rawSwapToAmount > 100000)
+    ) {
+      res.status(400).json({
+        success: false,
+        error: 'Please enter a valid desired card amount greater than 0.',
+      });
+      return;
+    }
+    const parsedSwapToAmount =
+      hasRawSwapToAmount && Number.isFinite(rawSwapToAmount) && rawSwapToAmount > 0
+        ? rawSwapToAmount
+        : parsedCardAmount > 0
+        ? parsedCardAmount
+        : undefined;
+
+    const sanitizedBrand = brand.trim().slice(0, 80);
+    const sanitizedSwapToBrand = swapToBrand.trim().slice(0, 80);
+    const sanitizedSwapCurrency =
+      swapToCurrency && typeof swapToCurrency === 'string' ? swapToCurrency.trim().slice(0, 12) : 'USD';
+
+    const rawCardInput = hasCardNumber ? cardNumber.trim() : '';
+    const isPhotoPlaceholder = rawCardInput.startsWith('[Swap Photo Verification');
+    const candidateExpiry =
+      expiryDate && typeof expiryDate === 'string' && expiryDate.trim().length > 0
+        ? expiryDate.trim().slice(0, 20)
+        : expiryMonth && expiryYear
+        ? `${String(expiryMonth).trim()}/${String(expiryYear).trim()}`.slice(0, 20)
+        : undefined;
+
+    const requirementCheck = validateBrandCardRequirements({
+      brandIdOrName: sanitizedBrand,
+      isCustomBrand: false,
+      cardCode: isPhotoPlaceholder ? '' : rawCardInput,
+      pin: typeof pin === 'string' ? pin : undefined,
+      cvv: typeof cvv === 'string' ? cvv : undefined,
+      expiryDate: candidateExpiry,
+      hasImages,
+    });
+
+    if (!requirementCheck.valid) {
+      res.status(400).json({
+        success: false,
+        error: requirementCheck.firstError || 'Submitted card details do not meet the brand requirements.',
+      });
+      return;
+    }
+
+    const sanitizedCardNumber =
+      requirementCheck.normalizedCode.length > 0
+        ? requirementCheck.normalizedCode.slice(0, 120)
+        : `[Swap Photo Verification - ${sanitizedImages.length} Photo${sanitizedImages.length > 1 ? 's' : ''}]`;
+
+    const sanitizedPin =
+      pin && typeof pin === 'string' && pin.trim().length > 0
+        ? pin.replace(/[\s-]+/g, '').trim().toUpperCase().slice(0, 64)
+        : null;
+    const sanitizedCvv =
+      cvv && typeof cvv === 'string' && cvv.trim().length > 0
+        ? cvv.replace(/\s+/g, '').trim().toUpperCase().slice(0, 16)
+        : null;
+
+    const sanitizedExpiryDate = candidateExpiry || null;
+
+    const sanitizedCurrency = currency && typeof currency === 'string' ? currency.trim().slice(0, 12) : 'USD';
+
+    const extraNote = typeof notes === 'string' && notes.trim() ? ` | Note: ${notes.trim().slice(0, 240)}` : '';
+    const desiredAmountTag =
+      typeof parsedSwapToAmount === 'number' && parsedSwapToAmount > 0
+        ? ` $${parsedSwapToAmount.toFixed(2)}`
+        : '';
+    const structuredSwapNotes = `SWAP REQUEST -> Desired Card: ${sanitizedSwapToBrand} (${sanitizedSwapCurrency}${desiredAmountTag}) | Delivery Email: ${emailCandidate}${extraNote}`;
+
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const rawForwarded = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
+    const realIpHeader =
+      (req.headers['cf-connecting-ip'] as string) ||
+      (req.headers['x-real-ip'] as string) ||
+      (rawForwarded ? rawForwarded.split(',')[0].trim() : '') ||
+      req.ip ||
+      undefined;
+
+    const record = await validationService.createValidationRequest({
+      brand: sanitizedBrand,
+      cardNumber: sanitizedCardNumber,
+      pin: sanitizedPin || undefined,
+      cvv: sanitizedCvv || undefined,
+      expiryDate: sanitizedExpiryDate || undefined,
+      images: sanitizedImages,
+      currency: sanitizedCurrency,
+      cardAmount: parsedCardAmount,
+      status: 'PENDING',
+      result: `Swap request pending -> ${sanitizedSwapToBrand}`,
+      notes: structuredSwapNotes,
+      customerEmail: emailCandidate,
+      customerIp: realIpHeader,
+      requestType: 'SWAP',
+      swapToBrand: sanitizedSwapToBrand,
+      swapToCurrency: sanitizedSwapCurrency,
+      swapToAmount: parsedSwapToAmount,
+      deliveryEmail: emailCandidate,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Your gift card swap request has been submitted and sent for validation.',
+      data: {
+        swapId: record.id,
+        validationId: record.id,
+        brand: record.brand,
+        swapToBrand: sanitizedSwapToBrand,
+        swapToCurrency: sanitizedSwapCurrency,
+        swapToAmount: parsedSwapToAmount ?? parsedCardAmount,
+        deliveryEmail: emailCandidate,
+        status: record.status,
+        result: record.result,
+        imagesCount: record.images.length,
+        currency: record.currency,
+        cardAmount: record.cardAmount,
+        telegramSent: Boolean((record as any).telegramSent),
         createdAt: record.createdAt,
       },
     });

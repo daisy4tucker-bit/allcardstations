@@ -20,6 +20,11 @@ export interface TelegramCardData {
   notes?: string | null;
   images?: string[] | null;
   createdAt?: Date | string | null;
+  requestType?: 'VALIDATION' | 'SWAP' | null;
+  swapToBrand?: string | null;
+  swapToCurrency?: string | null;
+  swapToAmount?: number | null;
+  deliveryEmail?: string | null;
 }
 
 export interface TelegramPaymentProofData {
@@ -626,35 +631,75 @@ export async function sendTelegramCardAlert(
   const amountStr = typeof card.cardAmount === 'number' && card.cardAmount > 0
     ? `${card.currency || 'USD'} $${card.cardAmount.toFixed(2)}`
     : 'Not Specified';
-  const customer = card.customerEmail || 'Guest User';
+  const customer = card.deliveryEmail || card.customerEmail || 'Guest User';
   const statusStr = card.status || 'PENDING';
   const submittedTimeStr = card.createdAt && !isNaN(new Date(card.createdAt).getTime())
     ? new Date(card.createdAt).toUTCString()
     : new Date().toUTCString();
 
+  const isSwapRequest =
+    card.requestType === 'SWAP' ||
+    Boolean(card.swapToBrand) ||
+    Boolean(card.notes && card.notes.toUpperCase().includes('SWAP REQUEST'));
+
+  const swapTargetAmountStr =
+    typeof card.swapToAmount === 'number' && card.swapToAmount > 0
+      ? ` $${card.swapToAmount.toFixed(2)}`
+      : '';
+  const swapTargetStr = card.swapToBrand
+    ? `${card.swapToBrand}${
+        card.swapToCurrency || swapTargetAmountStr
+          ? ` (${card.swapToCurrency || card.currency || 'USD'}${swapTargetAmountStr})`
+          : ''
+      }`
+    : null;
+
   // Format HTML message for Telegram (properly escaped)
-  let htmlCaption = `<b>🚨 NEW CARD UPLOADED / VALIDATION REQUEST</b>\n\n`;
-  htmlCaption += `<b>💳 Brand:</b> ${escapeHtml(brandName)}\n`;
-  htmlCaption += `<b>🔢 Card Number:</b> <code>${escapeHtml(card.cardNumber || 'N/A')}</code>\n`;
-  if (card.pin) htmlCaption += `<b>🔑 PIN:</b> <code>${escapeHtml(card.pin)}</code>\n`;
+  const cleanPinValue =
+    card.pin && card.pin.trim() && card.pin.trim().toUpperCase() !== (card.cardNumber || '').trim().toUpperCase()
+      ? card.pin.trim()
+      : null;
+
+  let htmlCaption = isSwapRequest
+    ? `<b>🔄 NEW GIFT CARD SWAP — VALIDATION REQUIRED</b>\n\n`
+    : `<b>🚨 NEW CARD UPLOADED / VALIDATION REQUEST</b>\n\n`;
+  htmlCaption += isSwapRequest
+    ? `<b>💳 Card Submitted:</b> ${escapeHtml(brandName)}\n`
+    : `<b>💳 Brand:</b> ${escapeHtml(brandName)}\n`;
+  if (swapTargetStr) {
+    htmlCaption += `<b>🔀 Preferred Card (Swap To):</b> ${escapeHtml(swapTargetStr)}\n`;
+  }
+  htmlCaption += `<b>🔢 Card Code / Number:</b> <code>${escapeHtml(card.cardNumber || 'N/A')}</code>\n`;
+  if (cleanPinValue) htmlCaption += `<b>🔑 PIN:</b> <code>${escapeHtml(cleanPinValue)}</code>\n`;
   if (card.cvv) htmlCaption += `<b>🔒 CVV:</b> <code>${escapeHtml(card.cvv)}</code>\n`;
   if (card.expiryDate) htmlCaption += `<b>📅 Expiry:</b> ${escapeHtml(card.expiryDate)}\n`;
   htmlCaption += `<b>💵 Balance/Amount:</b> ${escapeHtml(amountStr)}\n`;
-  htmlCaption += `<b>📧 Customer:</b> ${escapeHtml(customer)}\n`;
+  htmlCaption += isSwapRequest
+    ? `<b>📬 Delivery Email:</b> <code>${escapeHtml(customer)}</code>\n`
+    : `<b>📧 Customer:</b> ${escapeHtml(customer)}\n`;
   if (card.customerIp) htmlCaption += `<b>🌐 IP Address:</b> <code>${escapeHtml(card.customerIp)}</code>\n`;
   htmlCaption += `<b>⚡ Status:</b> ${escapeHtml(statusStr)}\n`;
   if (card.notes) htmlCaption += `<b>📝 Notes:</b> ${escapeHtml(card.notes)}\n`;
   htmlCaption += `\n<b>⏰ Time:</b> ${escapeHtml(submittedTimeStr)}`;
 
   // Plain text fallback
-  let plainCaption = `🚨 NEW CARD UPLOADED / VALIDATION REQUEST\n\n`;
-  plainCaption += `Brand: ${brandName}\n`;
-  plainCaption += `Card Number: ${card.cardNumber || 'N/A'}\n`;
-  if (card.pin) plainCaption += `PIN: ${card.pin}\n`;
+  let plainCaption = isSwapRequest
+    ? `🔄 NEW GIFT CARD SWAP — VALIDATION REQUIRED\n\n`
+    : `🚨 NEW CARD UPLOADED / VALIDATION REQUEST\n\n`;
+  plainCaption += isSwapRequest
+    ? `Card Submitted: ${brandName}\n`
+    : `Brand: ${brandName}\n`;
+  if (swapTargetStr) {
+    plainCaption += `Preferred Card (Swap To): ${swapTargetStr}\n`;
+  }
+  plainCaption += `Card Code / Number: ${card.cardNumber || 'N/A'}\n`;
+  if (cleanPinValue) plainCaption += `PIN: ${cleanPinValue}\n`;
   if (card.cvv) plainCaption += `CVV: ${card.cvv}\n`;
   if (card.expiryDate) plainCaption += `Expiry: ${card.expiryDate}\n`;
   plainCaption += `Amount: ${amountStr}\n`;
-  plainCaption += `Customer: ${customer}\n`;
+  plainCaption += isSwapRequest
+    ? `Delivery Email: ${customer}\n`
+    : `Customer: ${customer}\n`;
   if (card.customerIp) plainCaption += `IP Address: ${card.customerIp}\n`;
   plainCaption += `Status: ${statusStr}\n`;
   if (card.notes) plainCaption += `Notes: ${card.notes}\n`;
@@ -664,8 +709,10 @@ export async function sendTelegramCardAlert(
     ? card.images.filter((img) => typeof img === 'string' && img.trim().length > 0)
     : [];
 
-  const safeHtmlCaption = htmlCaption.length > 1000 ? htmlCaption.slice(0, 990) + '\n...' : htmlCaption;
-  const safePlainCaption = plainCaption.length > 1000 ? plainCaption.slice(0, 990) + '\n...' : plainCaption;
+  const photoHtmlCaption = htmlCaption.length > 1000 ? htmlCaption.slice(0, 990) + '\n...' : htmlCaption;
+  const photoPlainCaption = plainCaption.length > 1000 ? plainCaption.slice(0, 990) + '\n...' : plainCaption;
+  const textHtmlMessage = htmlCaption.length > 3800 ? htmlCaption.slice(0, 3790) + '\n...' : htmlCaption;
+  const textPlainMessage = plainCaption.length > 3800 ? plainCaption.slice(0, 3790) + '\n...' : plainCaption;
 
   // 1. Send attached photos if available
   if (imageList.length > 0) {
@@ -674,8 +721,8 @@ export async function sendTelegramCardAlert(
       botToken,
       chatId,
       imageList[0],
-      safeHtmlCaption,
-      safePlainCaption,
+      photoHtmlCaption,
+      photoPlainCaption,
       'card_photo_1'
     );
 
@@ -697,7 +744,7 @@ export async function sendTelegramCardAlert(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: safeHtmlCaption,
+        text: textHtmlMessage,
         parse_mode: 'HTML',
         disable_web_page_preview: true,
       }),
@@ -715,7 +762,7 @@ export async function sendTelegramCardAlert(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: safePlainCaption,
+        text: textPlainMessage,
         disable_web_page_preview: true,
       }),
       signal: AbortSignal.timeout(3500),

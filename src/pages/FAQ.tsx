@@ -15,7 +15,7 @@ export const FAQ: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
-  const categories = ['All', 'General', 'Gift Cards', 'Payments', 'Delivery', 'Validation', 'Security'];
+  const categories = ['All', 'General', 'Gift Cards', 'Swap Card', 'Payments', 'Delivery', 'Validation', 'Security'];
 
   const filteredFaqs = useMemo(() => {
     return FAQS.filter((faq) => {
@@ -44,9 +44,10 @@ export const FAQ: React.FC = () => {
       ]}
     >
       <SEO
-        title="Frequently Asked Questions (FAQ) – Digital Gift Cards & Validation"
-        description="Get instant answers about buying digital gift cards, crypto checkout, email delivery, card authenticity validation, and refunds on AllCardStatus."
+        title="Gift Card Swap, Buy & Status FAQ | AllCardStatus"
+        description="Answers on buying digital gift cards, swapping cards for another brand, checking gift card balance & status, instant email delivery, and 256-bit security."
         canonicalPath="/faq"
+        keywords="gift card faq, swap gift card help, exchange gift card online, check gift card balance help, digital gift card delivery questions, allcardstatus legit, verify gift card code"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "FAQPage",
@@ -64,7 +65,7 @@ export const FAQ: React.FC = () => {
         <SectionHeading
           tag="Support & Answers"
           title="Frequently Asked Questions"
-          subtitle="Find answers to common questions about purchasing, delivering, validating, and redeeming digital gift cards."
+          subtitle="Find answers to common questions about purchasing, swapping between brands, delivering, validating, and redeeming digital gift cards."
           align="center"
           as="h1"
         />
@@ -74,7 +75,7 @@ export const FAQ: React.FC = () => {
           <SearchBar
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search questions by keyword (e.g., delivery, refund, fees, validation)..."
+            placeholder="Search questions by keyword (e.g., swap card, delivery, refund, fees, validation)..."
           />
         </div>
 

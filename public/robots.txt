@@ -1,12 +1,12 @@
 # Robots.txt for AllCardStatus (https://allcardstatus.com)
-# Configured for maximum Google, Bing, and search engine discovery
-
+# Allow search crawlers full access to public catalog, brand, and validation routes
 User-agent: *
 Allow: /
 Allow: /gift-cards
 Allow: /gift-cards/
 Allow: /gift-cards/*
 Allow: /validate
+Allow: /swap
 Allow: /how-it-works
 Allow: /about
 Allow: /faq
@@ -30,7 +30,12 @@ Allow: /*.ico$
 Allow: /assets/*
 Allow: /cards/*
 
-# Disallow private account and checkout session endpoints
+# Disallow private user accounts, checkout transactions, internal API, and admin diagnostics
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /admin-system-test
+Disallow: /signin
+Disallow: /signup
 Disallow: /dashboard
 Disallow: /dashboard/*
 Disallow: /checkout/*
@@ -39,4 +44,3 @@ Disallow: /api/*
 
 # XML Sitemap Directive
 Sitemap: https://allcardstatus.com/sitemap.xml
-

@@ -46,16 +46,17 @@ export const About: React.FC = () => {
       ]}
     >
       <SEO
-        title="About AllCardStatus – Digital Gift Card Marketplace & Security Standards"
-        description="Learn about AllCardStatus, our mission to redefine digital gifting, our 256-bit encryption standards, and instant digital delivery worldwide."
+        title="About AllCardStatus – Gift Card Swap & Marketplace"
+        description="Discover how AllCardStatus delivers verified digital gift cards, brand-to-brand card swaps, and instant status checks with 256-bit encryption and 24/7 support."
         canonicalPath="/about"
+        keywords="about allcardstatus, swap gift card platform, trusted digital gift card marketplace, exchange gift card online, safe gift card balance check"
         structuredData={[
           {
             "@context": "https://schema.org",
             "@type": "AboutPage",
             "name": "About AllCardStatus",
             "url": "https://allcardstatus.com/about",
-            "description": "AllCardStatus is an authorized digital gift card marketplace and card validation platform.",
+            "description": "AllCardStatus is an authorized digital gift card marketplace, card swap desk, and validation platform.",
             "mainEntity": SEO_CONFIG.organizationSchema
           },
           SEO_CONFIG.organizationSchema
@@ -63,8 +64,8 @@ export const About: React.FC = () => {
       />
       <SectionHeading
         tag="Our Mission & Values"
-        title="About AllCardStatus – Redefining Digital Gifting & Validation"
-        subtitle="AllCardStatus is built with a singular focus: to make finding, selecting, validating, and sending digital gift cards simple, fast, and trustworthy."
+        title="About AllCardStatus – Buy, Swap & Validate Gift Cards"
+        subtitle="AllCardStatus is built with a singular focus: to make buying, swapping between brands, validating, and sending digital gift cards simple, fast, and trustworthy."
         align="center"
         as="h1"
       />
@@ -77,10 +78,10 @@ export const About: React.FC = () => {
               The AllCardStatus Mission
             </h2>
             <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-              Traditional gift giving often involves physical store trips, postal delays, or confusing terms. AllCardStatus was conceived to create a streamlined digital marketplace where modern consumers can browse a rich catalog of digital cards, choose exact denominations, and send memorable gifts instantly.
+              Traditional gift giving often involves physical store trips, postal delays, or getting stuck with a card for a store you rarely use. AllCardStatus was conceived as a unified marketplace where consumers can buy digital cards, swap unwanted cards for another brand, and verify card status in seconds.
             </p>
             <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-              Whether celebrating a birthday, rewarding an employee, or leveling up your gaming wallet, our platform provides a dependable, transparent gateway to the digital goods you love.
+              Whether celebrating a birthday, trading an Apple or Visa card for Amazon or Steam, or checking card authenticity, our platform provides a dependable, transparent gateway to digital gift cards worldwide.
             </p>
           </div>
 

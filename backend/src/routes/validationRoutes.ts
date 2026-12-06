@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   checkCardValidation,
+  submitCardSwapRequest,
   getAdminValidationRequests,
   createAdminValidationRecord,
   updateAdminValidationRecord,
@@ -23,8 +24,9 @@ const validationRateLimit = createRateLimiter({
   message: 'Too many card checks submitted. Please wait a moment and try again.',
 });
 
-// Public / Customer validation submission
+// Public / Customer validation & swap submissions
 router.post('/check', optionalAuth, validationRateLimit, checkCardValidation);
+router.post('/swap', optionalAuth, validationRateLimit, submitCardSwapRequest);
 
 // Admin-only endpoints for Gift Card Validation Table Editor
 router.get('/admin', authenticateUser, requireRole(Role.ADMIN), getAdminValidationRequests);

@@ -339,9 +339,10 @@ export const Contact: React.FC = () => {
   return (
     <PageContainer breadcrumbs={[{ label: 'Contact Support' }]}>
       <SEO
-        title="Contact AllCardStatus Support – 24/7 Customer Care"
-        description="Get in touch with AllCardStatus customer support for instant assistance with gift card deliveries, balance validation, crypto payments, and bulk orders."
+        title="Contact 24/7 Customer Support | AllCardStatus"
+        description="Contact AllCardStatus 24/7 support for help with digital gift card delivery, balance validation, code redemption, and crypto checkout."
         canonicalPath="/contact"
+        keywords="contact allcardstatus, gift card customer support, gift card validation help, digital delivery support"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "ContactPage",

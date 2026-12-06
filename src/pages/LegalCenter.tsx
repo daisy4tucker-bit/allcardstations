@@ -82,15 +82,15 @@ export const LegalCenter: React.FC = () => {
   ];
 
   const tabDescriptions: Record<LegalTab, string> = {
-    privacy: "Official AllCardStatus Privacy Policy: Learn about our strict no-data-selling policy, 256-bit SSL encryption, GDPR and CCPA user rights, and data retention standards.",
-    terms: "Official AllCardStatus Terms of Service: Review digital code redemption conditions, electronic delivery guarantees, cryptocurrency payment terms, and user guidelines.",
-    security: "AllCardStatus Security & Encryption Standards: Explore our 256-bit TLS transport encryption, automated fraud detection, cold-storage ledger auditing, and security certifications.",
-    compliance: "AllCardStatus Compliance & Anti-Fraud Hub: Overview of our Anti-Money Laundering (AML) controls, automated risk scoring, dispute resolution, and regulatory transparency."
+    privacy: "AllCardStatus Privacy Policy: Zero data-selling pledge, 256-bit SSL encryption, GDPR & CCPA user rights, and clear data retention standards.",
+    terms: "AllCardStatus Terms of Service: Digital gift card code redemption rules, instant email delivery guarantees, and checkout guidelines.",
+    security: "AllCardStatus Security Standards: 256-bit TLS 1.3 transport encryption, automated fraud detection, and AES-256 digital code safeguards.",
+    compliance: "AllCardStatus Compliance Hub: Anti-Money Laundering (AML) controls, automated risk scoring, and digital gift card verification standards."
   };
 
   const currentTabObj = tabs.find(t => t.id === activeTab);
-  const pageTitle = currentTabObj ? `${currentTabObj.label} – AllCardStatus Legal Center` : 'Legal & Privacy Center – AllCardStatus';
-  const pageDescription = tabDescriptions[activeTab] || "Review AllCardStatus's official legal policies, GDPR and CCPA privacy compliance, 256-bit encryption protocols, and digital card redemption terms.";
+  const pageTitle = currentTabObj ? `${currentTabObj.label} | AllCardStatus` : 'Legal & Privacy Center | AllCardStatus';
+  const pageDescription = tabDescriptions[activeTab] || "Review AllCardStatus official legal policies, GDPR and CCPA privacy compliance, 256-bit encryption, and digital gift card redemption terms.";
 
   const canonicalPath = ['/privacy', '/terms', '/security', '/compliance'].includes(location.pathname)
     ? location.pathname

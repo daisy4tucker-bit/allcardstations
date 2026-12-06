@@ -738,24 +738,63 @@ export const ValidateCard: React.FC = () => {
   return (
     <div id="validate-card-page" className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-12 transition-colors">
       <SEO
-        title={selectedBrand ? `Validate ${selectedBrand.name} Gift Card – Balance & PIN Verification` : "Gift Card Balance & Validation Gateway – AllCardStatus"}
-        description={selectedBrand ? `Check card number and security PIN authenticity for ${selectedBrand.name} gift cards with 256-bit SSL encryption.` : "Verify gift card balances, format rules, and redemption status instantly across Apple, Steam, Amazon, Visa, and top global brands."}
-        ogImage={selectedBrand?.image || "https://allcardstatus.com/og-image.png"}
+        title={
+          selectedBrand
+            ? `${selectedBrand.name} Gift Card Balance Check`.length <= 44
+              ? `${selectedBrand.name} Gift Card Balance Check`
+              : `${selectedBrand.name} Card Status Check`
+            : 'Gift Card Balance Checker & Validator'
+        }
+        description={
+          selectedBrand
+            ? `Check ${selectedBrand.name} gift card status, card number, and PIN authenticity online. Instant 256-bit SSL encrypted balance verification on AllCardStatus.`
+            : 'Check gift card status, verify PIN codes, and validate balances for Apple, Steam, Amazon, Visa, Vanilla Visa & 25+ brands with 256-bit SSL encryption.'
+        }
+        ogImage={selectedBrand?.image || 'https://allcardstatus.com/og-image.png'}
         canonicalPath="/validate"
-        keywords="gift card validation, check gift card balance, verify gift card pin, gift card authenticity checker, test apple gift card, check amazon gift card balance"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "WebApplication",
-          "name": "AllCardStatus Gift Card Validator",
-          "url": "https://allcardstatus.com/validate",
-          "applicationCategory": "UtilitiesApplication",
-          "operatingSystem": "All",
-          "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD"
+        keywords={
+          selectedBrand
+            ? `${selectedBrand.name.toLowerCase()} gift card balance check, check ${selectedBrand.name.toLowerCase()} gift card status, verify ${selectedBrand.name.toLowerCase()} card pin, allcardstatus`
+            : 'check gift card status, gift card balance checker, verify gift card pin, apple gift card balance check, check amazon gift card balance, visa vanilla balance check, steam card checker'
+        }
+        structuredData={[
+          {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "AllCardStatus Gift Card Balance Checker & Validator",
+            "url": "https://allcardstatus.com/validate",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "All",
+            "description": "Check gift card activation status, PIN codes, and card balances online across 25+ global retail, gaming, and prepaid brands.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I check my gift card balance and activation status?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Select your gift card brand on AllCardStatus, enter your card number or upload card photos, include the security PIN or CVV if prompted, and submit to run an encrypted format and activation status check."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which gift card brands can I validate on AllCardStatus?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can check Apple, Amazon, Steam, PlayStation, Xbox, Google Play, Razer Gold, Sephora, Target, Starbucks, Mastercard, American Express, Visa Vanilla, and custom unlisted gift cards."
+                }
+              }
+            ]
           }
-        }}
+        ]}
       />
       <PageContainer
         breadcrumbs={
@@ -1454,6 +1493,32 @@ export const ValidateCard: React.FC = () => {
                   Check unlisted card
                 </p>
               </button>
+            </div>
+
+            {/* How to Check Card Balance Guide (SEO + User Help) */}
+            <div className="mt-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                  How to Check Your Gift Card Balance &amp; Activation Status
+                </h2>
+                <Link to="/gift-cards" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                  Need a new digital card? Browse store →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800">
+                  <div className="font-bold text-slate-900 dark:text-white mb-0.5">1. Pick Your Card Brand</div>
+                  <p>Choose from Apple, Steam, Amazon, PlayStation, Xbox, Visa Vanilla, Sephora, or any unlisted merchant card.</p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800">
+                  <div className="font-bold text-slate-900 dark:text-white mb-0.5">2. Enter Code or Scan Card</div>
+                  <p>Type your claim code and security PIN/CVV if required, or scan clear card photos over 256-bit SSL.</p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800">
+                  <div className="font-bold text-slate-900 dark:text-white mb-0.5">3. Review Card Status</div>
+                  <p>Get instant format, checksum, and activation verification results with 24/7 live specialist support if needed.</p>
+                </div>
+              </div>
             </div>
 
             {/* Consumer Protection & Disambiguation Notice Banner */}

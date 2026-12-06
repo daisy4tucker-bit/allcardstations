@@ -1,6 +1,6 @@
 {
   "name": "AllCardStatus",
-  "description": "Buy, send, and check your gift card status or balance for Apple, Steam, Amazon, PlayStation, Xbox, and top global brands with instant email delivery and secure checkout.",
+  "description": "Buy, swap, or check gift card balance & status for Apple, Steam, Amazon, PlayStation, Xbox & Visa with instant email delivery and secure checkout.",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

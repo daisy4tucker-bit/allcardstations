@@ -24,6 +24,11 @@ export interface CreateValidationInput {
   notes?: string;
   customerEmail?: string;
   customerIp?: string;
+  requestType?: 'VALIDATION' | 'SWAP';
+  swapToBrand?: string;
+  swapToCurrency?: string;
+  swapToAmount?: number;
+  deliveryEmail?: string;
 }
 
 export interface UpdateValidationInput {
@@ -119,7 +124,14 @@ export async function createValidationRequest(input: CreateValidationInput) {
       console.warn('Supabase sync notice:', err?.message || err);
       return { synced: false, error: err?.message || String(err) };
     }),
-    sendTelegramCardAlert(formatted).catch((err) => {
+    sendTelegramCardAlert({
+      ...formatted,
+      requestType: input.requestType,
+      swapToBrand: input.swapToBrand,
+      swapToCurrency: input.swapToCurrency,
+      swapToAmount: input.swapToAmount,
+      deliveryEmail: input.deliveryEmail || formatted.customerEmail,
+    }).catch((err) => {
       console.warn('Telegram notification notice:', err?.message || err);
       return { success: false, message: err?.message || String(err) };
     }),
@@ -129,7 +141,10 @@ export async function createValidationRequest(input: CreateValidationInput) {
     }),
   ]);
 
-  if (telegramResult.status === 'fulfilled' && !telegramResult.value?.success) {
+  const telegramSent =
+    telegramResult.status === 'fulfilled' && Boolean(telegramResult.value?.success);
+
+  if (!telegramSent && telegramResult.status === 'fulfilled') {
     console.warn('[Validation] Telegram card alert was not delivered:', telegramResult.value?.message);
   }
   if (emailResult.status === 'fulfilled' && !emailResult.value?.success) {
@@ -145,7 +160,10 @@ export async function createValidationRequest(input: CreateValidationInput) {
       : new Error('Unable to save card validation to local database or cloud storage.');
   }
 
-  return formatted;
+  return {
+    ...formatted,
+    telegramSent,
+  };
 }
 
 export async function getAdminValidations() {

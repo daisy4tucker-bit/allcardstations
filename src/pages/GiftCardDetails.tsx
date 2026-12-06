@@ -110,6 +110,11 @@ export const GiftCardDetails: React.FC = () => {
           { label: 'Card Not Found' },
         ]}
       >
+        <SEO
+          title="Gift Card Not Found | AllCardStatus"
+          description="The requested gift card brand could not be found on AllCardStatus."
+          noindex={true}
+        />
         <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 max-w-lg mx-auto">
           <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8" />
@@ -150,42 +155,61 @@ export const GiftCardDetails: React.FC = () => {
       ]}
     >
       <SEO
-        title={`Buy ${name} Gift Card Online – Instant Email Delivery`}
-        description={`Purchase official digital ${name} gift cards with instant 256-bit encrypted delivery. ${description}`}
+        title={
+          `Buy ${name} Gift Card – Instant Delivery | AllCardStatus`.length <= 60
+            ? `Buy ${name} Gift Card – Instant Delivery | AllCardStatus`
+            : `Buy ${name} Gift Card | AllCardStatus`
+        }
+        description={(() => {
+          const d = `Buy ${name} digital gift card from $50 with instant email delivery & 256-bit secure checkout. ${description}`;
+          return d.length <= 160 ? d : `${d.slice(0, 157)}...`;
+        })()}
+        keywords={`buy ${name.toLowerCase()} gift card, ${name.toLowerCase()} digital gift card, ${name.toLowerCase()} gift card balance check, ${category.toLowerCase()} gift cards, allcardstatus`}
         ogImage={card.image?.startsWith('http') ? card.image : `https://allcardstatus.com${card.image || '/favicon-512x512.png'}`}
         canonicalPath={`/gift-cards/${slug}`}
         ogType="product"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "Product",
-          "name": `${name} Digital Gift Card`,
-          "image": [
-            card.image?.startsWith('http') ? card.image : `https://allcardstatus.com${card.image || '/favicon-512x512.png'}`
-          ],
-          "description": description || `Buy official ${name} digital gift card with instant delivery and secure checkout.`,
-          "sku": `ACS-${(card.id || slug || name).toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
-          "category": category,
-          "brand": {
-            "@type": "Brand",
-            "name": name
-          },
-          "offers": {
-            "@type": "AggregateOffer",
-            "url": `https://allcardstatus.com/gift-cards/${slug}`,
-            "priceCurrency": "USD",
-            "lowPrice": (availableDenominations.length > 0 ? Math.min(...availableDenominations) : 10).toFixed(2),
-            "highPrice": (availableDenominations.length > 0 ? Math.max(...availableDenominations) : 500).toFixed(2),
-            "offerCount": (availableDenominations.length || 1).toString(),
-            "availability": "https://schema.org/InStock",
-            "itemCondition": "https://schema.org/NewCondition",
-            "priceValidUntil": "2027-12-31",
-            "seller": {
-              "@type": "Organization",
-              "name": "AllCardStatus",
-              "url": "https://allcardstatus.com"
+        structuredData={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": `${name} Digital Gift Card`,
+            "image": [
+              card.image?.startsWith('http') ? card.image : `https://allcardstatus.com${card.image || '/favicon-512x512.png'}`
+            ],
+            "description": description || `Buy official ${name} digital gift card with instant delivery and secure checkout.`,
+            "sku": `ACS-${(card.id || slug || name).toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
+            "category": category,
+            "brand": {
+              "@type": "Brand",
+              "name": name
+            },
+            "offers": {
+              "@type": "AggregateOffer",
+              "url": `https://allcardstatus.com/gift-cards/${slug}`,
+              "priceCurrency": "USD",
+              "lowPrice": (availableDenominations.length > 0 ? Math.min(...availableDenominations) : 50).toFixed(2),
+              "highPrice": (availableDenominations.length > 0 ? Math.max(...availableDenominations) : 500).toFixed(2),
+              "offerCount": (availableDenominations.length || 1).toString(),
+              "availability": "https://schema.org/InStock",
+              "itemCondition": "https://schema.org/NewCondition",
+              "priceValidUntil": "2027-12-31",
+              "seller": {
+                "@type": "Organization",
+                "name": "AllCardStatus",
+                "url": "https://allcardstatus.com"
+              }
             }
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://allcardstatus.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Gift Cards", "item": "https://allcardstatus.com/gift-cards" },
+              { "@type": "ListItem", "position": 3, "name": `${name} Gift Card`, "item": `https://allcardstatus.com/gift-cards/${slug}` }
+            ]
           }
-        }}
+        ]}
       />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
         

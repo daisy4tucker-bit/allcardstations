@@ -21,8 +21,8 @@ export const FEATURES: FeatureItem[] = [
   },
   {
     id: 'feature-validation',
-    title: 'Easy Validation',
-    description: 'Check supported gift cards and track status effortlessly.',
+    title: 'Swap & Validation',
+    description: 'Swap gift cards between brands or check supported cards and track status effortlessly.',
     iconName: 'CheckCircle2',
   },
 ];
