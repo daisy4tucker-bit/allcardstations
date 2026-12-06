@@ -5,23 +5,27 @@ import { useLanguage } from '../../context/LanguageContext';
 
 interface LiveEvent {
   id: string;
-  type: 'purchased' | 'verified';
+  type: 'purchased' | 'verified' | 'swapped';
   brand: string;
   amount: string;
   location: string;
   timeAgo: string;
+  swapTarget?: string;
 }
 
 const INITIAL_EVENTS: LiveEvent[] = [
   { id: '1', type: 'purchased', brand: 'Apple Store Gift Card', amount: '$50 USD', location: 'California, US', timeAgo: '12s ago' },
-  { id: '2', type: 'verified', brand: 'PlayStation Network Card', amount: '$100 USD', location: 'London, UK', timeAgo: '28s ago' },
-  { id: '3', type: 'purchased', brand: 'Xbox Digital Gift Card', amount: '$25 USD', location: 'Texas, US', timeAgo: '41s ago' },
-  { id: '4', type: 'verified', brand: 'Amazon eGift Card', amount: '$100 USD', location: 'Toronto, CA', timeAgo: '55s ago' },
-  { id: '5', type: 'purchased', brand: 'Steam Wallet Card', amount: '$20 USD', location: 'Berlin, DE', timeAgo: '1m ago' },
-  { id: '6', type: 'verified', brand: 'Target GiftCard', amount: '$50 USD', location: 'New York, US', timeAgo: '1m ago' },
-  { id: '7', type: 'purchased', brand: 'Netflix Subscription Card', amount: '$30 USD', location: 'Sydney, AU', timeAgo: '2m ago' },
-  { id: '8', type: 'verified', brand: 'Google Play Gift Card', amount: '$50 USD', location: 'Frankfurt, DE', timeAgo: '2m ago' },
-  { id: '9', type: 'purchased', brand: 'Razer Gold ePin', amount: '$100 USD', location: 'Singapore, SG', timeAgo: '3m ago' },
+  { id: '2', type: 'swapped', brand: 'Steam Wallet Card', amount: '$100 USD', location: 'London, UK', timeAgo: '18s ago', swapTarget: 'Amazon eGift Card' },
+  { id: '3', type: 'verified', brand: 'PlayStation Network Card', amount: '$100 USD', location: 'London, UK', timeAgo: '28s ago' },
+  { id: '4', type: 'purchased', brand: 'Xbox Digital Gift Card', amount: '$25 USD', location: 'Texas, US', timeAgo: '41s ago' },
+  { id: '5', type: 'swapped', brand: 'Apple Gift Card', amount: '$200 USD', location: 'Sydney, AU', timeAgo: '50s ago', swapTarget: 'Visa Prepaid Card' },
+  { id: '6', type: 'verified', brand: 'Amazon eGift Card', amount: '$100 USD', location: 'Toronto, CA', timeAgo: '55s ago' },
+  { id: '7', type: 'purchased', brand: 'Steam Wallet Card', amount: '$20 USD', location: 'Berlin, DE', timeAgo: '1m ago' },
+  { id: '8', type: 'swapped', brand: 'Google Play Gift Card', amount: '$50 USD', location: 'Paris, FR', timeAgo: '1m ago', swapTarget: 'PlayStation Network' },
+  { id: '9', type: 'verified', brand: 'Target GiftCard', amount: '$50 USD', location: 'New York, US', timeAgo: '1m ago' },
+  { id: '10', type: 'purchased', brand: 'Netflix Subscription Card', amount: '$30 USD', location: 'Sydney, AU', timeAgo: '2m ago' },
+  { id: '11', type: 'swapped', brand: 'Razer Gold ePin', amount: '$150 USD', location: 'Tokyo, JP', timeAgo: '2m ago', swapTarget: 'Steam Wallet' },
+  { id: '12', type: 'verified', brand: 'Google Play Gift Card', amount: '$50 USD', location: 'Frankfurt, DE', timeAgo: '2m ago' },
 ];
 
 export interface LiveActivityTickerProps {
@@ -322,6 +326,12 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-[#2563EB] dark:text-blue-200 font-bold text-[10px] shrink-0">
                   PURCHASED
                 </span>
+              ) : currentEvent.type === 'swapped' ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-300 font-bold text-[10px] shrink-0">
+                  <span>SWAPPED</span>
+                  <ArrowRight className="w-2.5 h-2.5" />
+                  <span className="truncate max-w-[110px]">{currentEvent.swapTarget}</span>
+                </span>
               ) : (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] shrink-0">
                   VERIFIED
@@ -329,7 +339,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
               )}
 
               <span className="font-semibold text-slate-800 dark:text-slate-100 text-xs truncate">
-                {currentEvent.brand}
+                {currentEvent.type === 'swapped' ? `From ${currentEvent.brand}` : currentEvent.brand}
               </span>
             </div>
 
