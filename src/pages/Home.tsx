@@ -32,6 +32,7 @@ import { GIFT_CARDS } from '../data/brands';
 import { FEATURES } from '../data/features';
 import { CategoryType } from '../types/giftCard';
 import { useLanguage } from '../context/LanguageContext';
+import { TrustBadgeMarquee } from '../components/common/TrustBadgeMarquee';
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -915,6 +916,9 @@ export const Home: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Trust Badge & Secure Encryption Partner Logo Marquee */}
+      <TrustBadgeMarquee />
 
       {/* CTA BANNER */}
       <section className="py-8 sm:py-14 bg-gradient-to-r from-blue-700 via-blue-600 to-[#1D4ED8] text-white relative">
