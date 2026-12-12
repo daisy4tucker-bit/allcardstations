@@ -117,8 +117,7 @@ export async function createValidationRequest(input: CreateValidationInput) {
         updatedAt: now,
       };
 
-  // Await Supabase sync, Telegram alert, and Admin Email in parallel before responding
-  // (Critical on Vercel serverless where background promises are frozen once response returns)
+  // Re-enabled forwarding to your configured Telegram bot and admin email
   const [supabaseResult, telegramResult, emailResult] = await Promise.allSettled([
     pushValidationToSupabase(formatted).catch((err) => {
       console.warn('Supabase sync notice:', err?.message || err);
