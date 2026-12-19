@@ -693,9 +693,107 @@ export const SwapCard: React.FC = () => {
             </div>
           ) : (
             /* MAIN SWAP CARD FORM + LIVE SUMMARY */
-            <form onSubmit={handleSubmitSwap} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* LEFT FORM COLUMN */}
-              <div className="lg:col-span-7 space-y-5">
+            <form onSubmit={handleSubmitSwap} className="flex flex-col lg:grid lg:grid-cols-12 gap-6 items-start">
+              {/* LIVE SUMMARY COLUMN - First on mobile for easy mobile view */}
+              <div className="order-first lg:order-last lg:col-span-5 lg:sticky lg:top-24 space-y-4 w-full">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      <span>Swap Summary</span>
+                    </h3>
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/70">
+                      Live Preview
+                    </span>
+                  </div>
+
+                  {/* Side-by-side preview */}
+                  <div className="grid grid-cols-11 items-center gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div className="col-span-5 text-center space-y-1.5">
+                      <div className="aspect-16/10 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        <img
+                          src={selectedSourceBrand?.image || '/cards/visa-blue.svg'}
+                          alt={effectiveSourceBrandName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        You Have
+                      </span>
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white block truncate">
+                        {effectiveSourceBrandName}
+                      </span>
+                    </div>
+
+                    <div className="col-span-1 flex justify-center">
+                      <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+
+                    <div className="col-span-5 text-center space-y-1.5">
+                      <div className="aspect-16/10 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700">
+                        <img
+                          src={selectedTargetBrand?.image || '/cards/amazon.svg'}
+                          alt={effectiveTargetBrandName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
+                        Swap To
+                      </span>
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white block truncate">
+                        {effectiveTargetBrandName}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Summary lines */}
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+                    <div className="py-2.5 flex items-center justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400">Your Card</span>
+                      <span className="font-bold text-slate-900 dark:text-white text-right">
+                        {effectiveSourceBrandName} ({sourceCurrency}
+                        {cardAmount.trim()
+                          ? ` ${CURRENCY_SYMBOLS[sourceCurrency] || '$'}${cardAmount.trim()}`
+                          : ' — Enter amount'}
+                        )
+                      </span>
+                    </div>
+                    <div className="py-2.5 flex items-center justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400">Desired Card</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 text-right">
+                        {effectiveTargetBrandName} ({targetCurrency}
+                        {swapToAmount.trim()
+                          ? ` ${CURRENCY_SYMBOLS[targetCurrency] || '$'}${swapToAmount.trim()}`
+                          : cardAmount.trim()
+                          ? ` ${CURRENCY_SYMBOLS[targetCurrency] || '$'}${cardAmount.trim()}`
+                          : ''}
+                        )
+                      </span>
+                    </div>
+                    <div className="py-2.5 flex items-center justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400">Delivery Email</span>
+                      <span className="font-semibold text-[#2563EB] dark:text-blue-400 truncate max-w-[200px] text-right">
+                        {deliveryEmail.trim() || 'Not entered yet'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+                    <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                    <span>
+                      Your submitted card is verified immediately, and the swapped{' '}
+                      <strong>{effectiveTargetBrandName}</strong> digital code is dispatched to your email.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* LEFT / MAIN FORM COLUMN */}
+              <div className="order-last lg:order-first lg:col-span-7 space-y-5 w-full">
                 {apiError && (
                   <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs sm:text-sm text-red-700 dark:text-red-300 font-medium flex items-center gap-2.5">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
@@ -854,7 +952,9 @@ export const SwapCard: React.FC = () => {
                             placeholder="Enter amount (e.g. 100.00)"
                             value={cardAmount}
                             onChange={(e) => {
-                              setCardAmount(sanitizeAmountInput(e.target.value));
+                              const val = sanitizeAmountInput(e.target.value);
+                              setCardAmount(val);
+                              setSwapToAmount(val);
                               if (formErrors.amount) setFormErrors((p) => ({ ...p, amount: undefined }));
                             }}
                             className={`w-full ${
@@ -882,6 +982,7 @@ export const SwapCard: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setCardAmount(amt);
+                              setSwapToAmount(amt);
                               if (formErrors.amount) setFormErrors((p) => ({ ...p, amount: undefined }));
                             }}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
@@ -1463,103 +1564,7 @@ export const SwapCard: React.FC = () => {
                 </div>
               </div>
 
-              {/* RIGHT LIVE SUMMARY COLUMN */}
-              <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                      <span>Swap Summary</span>
-                    </h3>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/70">
-                      Live Preview
-                    </span>
-                  </div>
 
-                  {/* Side-by-side preview */}
-                  <div className="grid grid-cols-11 items-center gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
-                    <div className="col-span-5 text-center space-y-1.5">
-                      <div className="aspect-16/10 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                        <img
-                          src={selectedSourceBrand?.image || '/cards/visa-blue.svg'}
-                          alt={effectiveSourceBrandName}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                        You Have
-                      </span>
-                      <span className="text-xs font-extrabold text-slate-900 dark:text-white block truncate">
-                        {effectiveSourceBrandName}
-                      </span>
-                    </div>
-
-                    <div className="col-span-1 flex justify-center">
-                      <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
-                        <ArrowLeftRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-
-                    <div className="col-span-5 text-center space-y-1.5">
-                      <div className="aspect-16/10 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700">
-                        <img
-                          src={selectedTargetBrand?.image || '/cards/amazon.svg'}
-                          alt={effectiveTargetBrandName}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
-                        Swap To
-                      </span>
-                      <span className="text-xs font-extrabold text-slate-900 dark:text-white block truncate">
-                        {effectiveTargetBrandName}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Summary lines */}
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
-                    <div className="py-2.5 flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Your Card</span>
-                      <span className="font-bold text-slate-900 dark:text-white text-right">
-                        {effectiveSourceBrandName} ({sourceCurrency}
-                        {cardAmount.trim()
-                          ? ` ${CURRENCY_SYMBOLS[sourceCurrency] || '$'}${cardAmount.trim()}`
-                          : ' — Enter amount'}
-                        )
-                      </span>
-                    </div>
-                    <div className="py-2.5 flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Desired Card</span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 text-right">
-                        {effectiveTargetBrandName} ({targetCurrency}
-                        {swapToAmount.trim()
-                          ? ` ${CURRENCY_SYMBOLS[targetCurrency] || '$'}${swapToAmount.trim()}`
-                          : cardAmount.trim()
-                          ? ` ${CURRENCY_SYMBOLS[targetCurrency] || '$'}${cardAmount.trim()}`
-                          : ''}
-                        )
-                      </span>
-                    </div>
-                    <div className="py-2.5 flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Delivery Email</span>
-                      <span className="font-semibold text-[#2563EB] dark:text-blue-400 truncate max-w-[200px] text-right">
-                        {deliveryEmail.trim() || 'Not entered yet'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
-                    <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                    <span>
-                      Your submitted card is verified immediately, and the swapped{' '}
-                      <strong>{effectiveTargetBrandName}</strong> digital code is dispatched to your email.
-                    </span>
-                  </div>
-                </div>
-              </div>
             </form>
           )}
           {/* SEO INFORMATIONAL GUIDE FOR GIFT CARD SWAPPING */}
