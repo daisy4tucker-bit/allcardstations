@@ -86,9 +86,9 @@ async function startServer() {
     next();
   });
 
-  // JSON request body parser
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  // JSON request body parser (capped at 15mb to guard against payload floods while allowing card photos)
+  app.use(express.json({ limit: '15mb' }));
+  app.use(express.urlencoded({ limit: '15mb', extended: true }));
 
   // Request logger in development
   app.use((req, res, next) => {

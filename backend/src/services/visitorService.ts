@@ -7,7 +7,7 @@ import {
   fetchVisitorsFromSupabase,
   isSupabaseConfigured,
 } from './supabaseService.js';
-import { syncAllValidationsToCloud } from './validationService.js';
+import { containsInjectionOrProbePayload, isKnownScannerUserAgent } from '../utils/securityGuard.js';
 
 export interface VisitorRecord {
   id: string;
@@ -51,6 +51,7 @@ export interface VisitorArrivalInput {
   hardwareConcurrency?: number;
   deviceMemory?: number;
   touchSupport?: boolean;
+  webdriver?: boolean;
   userEmail?: string;
 }
 
@@ -59,8 +60,9 @@ const VISITORS_FILE_PATH =
   process.env.VERCEL === '1' ? '/tmp/visitors.json' : SOURCE_VISITORS_FILE_PATH;
 
 const RECENT_SESSION_CACHE = new Map<string, number>();
+const RECENT_IP_ALERT_CACHE = new Map<string, number>();
 const DEDUP_WINDOW_MS = 10 * 60 * 1000;
-let hasColdStartSyncedValidations = false;
+const IP_DEDUP_WINDOW_MS = 30 * 60 * 1000;
 
 function ensureDir(): void {
   const dir = path.dirname(VISITORS_FILE_PATH);
@@ -166,6 +168,31 @@ function pruneDedupeCache(now: number): void {
       if (now - ts > DEDUP_WINDOW_MS) RECENT_SESSION_CACHE.delete(k);
     }
   }
+  if (RECENT_IP_ALERT_CACHE.size > 500) {
+    for (const [k, ts] of RECENT_IP_ALERT_CACHE.entries()) {
+      if (now - ts > IP_DEDUP_WINDOW_MS) RECENT_IP_ALERT_CACHE.delete(k);
+    }
+  }
+}
+
+function isHeadlessOrImpossibleViewport(input: VisitorArrivalInput, ua: string): boolean {
+  if (input.webdriver === true) return true;
+  if (isKnownScannerUserAgent(ua)) return true;
+  if (typeof input.screen === 'string' && typeof input.viewport === 'string') {
+    const sMatch = input.screen.match(/^(\d+)x(\d+)$/);
+    const vMatch = input.viewport.match(/^(\d+)x(\d+)$/);
+    if (sMatch && vMatch) {
+      const sw = parseInt(sMatch[1], 10);
+      const sh = parseInt(sMatch[2], 10);
+      const vw = parseInt(vMatch[1], 10);
+      const vh = parseInt(vMatch[2], 10);
+      // Automated headless browsers frequently report Screen 800x600 with Viewport 1280x800
+      if (sw > 0 && sh > 0 && (vw > sw + 20 || vh > sh + 20)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export async function recordVisitorArrival(
@@ -178,7 +205,12 @@ export async function recordVisitorArrival(
 
   const ip = extractClientIp(req);
   const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
-  const { browser, os, deviceType, isBot } = parseUserAgent(ua);
+  const { browser, os, deviceType, isBot: isUaBot } = parseUserAgent(ua);
+  const hasInjection =
+    containsInjectionOrProbePayload(input.landingPath) ||
+    containsInjectionOrProbePayload(input.fullUrl) ||
+    containsInjectionOrProbePayload(input.referrer);
+  const isBot = isUaBot || hasInjection || isHeadlessOrImpossibleViewport(input, ua);
 
   const sessionId =
     typeof input.sessionId === 'string' && input.sessionId.trim()
@@ -187,10 +219,12 @@ export async function recordVisitorArrival(
 
   const dedupeKey = sessionId ? `sess:${sessionId}` : `ip:${ip}:${ua.slice(0, 60)}`;
   const lastSeenAt = RECENT_SESSION_CACHE.get(dedupeKey);
-  if (lastSeenAt && now - lastSeenAt < DEDUP_WINDOW_MS) {
-    const existing = loadVisitorsFromFile().find((v) => v.sessionId === sessionId);
+  const lastIpAlertAt = ip && ip !== 'Unknown' ? RECENT_IP_ALERT_CACHE.get(ip) : undefined;
+  const isIpDeduplicated = Boolean(lastIpAlertAt && now - lastIpAlertAt < IP_DEDUP_WINDOW_MS);
+
+  if (isBot || (lastSeenAt && now - lastSeenAt < DEDUP_WINDOW_MS) || isIpDeduplicated) {
     return {
-      visitor: existing || {
+      visitor: {
         id: `vis-${now}`,
         sessionId,
         ip,
@@ -222,6 +256,9 @@ export async function recordVisitorArrival(
     };
   }
   RECENT_SESSION_CACHE.set(dedupeKey, now);
+  if (ip && ip !== 'Unknown') {
+    RECENT_IP_ALERT_CACHE.set(ip, now);
+  }
 
   const country =
     decodeEdgeHeader(req.headers['x-vercel-ip-country']) ||
@@ -290,15 +327,10 @@ export async function recordVisitorArrival(
   list.unshift(record);
   saveVisitorsToFile(list);
 
-  // Push all data (visitor log + pending cloud card records) & notify Telegram bot before serverless returns
+  // Push visitor log & notify Telegram bot concurrently without blocking cold-start validation sync
   const tasks: Promise<unknown>[] = [
     pushVisitorToSupabase(record).catch(() => false),
   ];
-
-  if (!hasColdStartSyncedValidations && isSupabaseConfigured()) {
-    hasColdStartSyncedValidations = true;
-    tasks.push(syncAllValidationsToCloud().catch(() => null));
-  }
 
   let telegramNotified = false;
   if (!isBot) {

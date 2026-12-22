@@ -4,10 +4,19 @@ import * as validationService from '../services/validationService.js';
 import { ForbiddenError, UnauthorizedError, NotFoundError } from '../utils/errors.js';
 import { isSafeChatImageUrl } from '../database/store.js';
 import { validateBrandCardRequirements } from '../../../src/utils/cardRequirementValidator.js';
+import {
+  containsInjectionOrProbePayload,
+  getClientIp,
+  isDisposableOrProbeEmail,
+  isDummyOrKeyboardSmashCode,
+  isReservedAdminOrOwnerEmail,
+  recordAttackStrike,
+  sanitizePlainText,
+} from '../utils/securityGuard.js';
 
 export function sanitizeText(input: unknown): string {
   if (typeof input !== 'string') return '';
-  let cleaned = input
+  const cleaned = input
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, '')
     .replace(/<img\b[^>]*>/gi, '')
@@ -15,7 +24,7 @@ export function sanitizeText(input: unknown): string {
     .replace(/on\w+\s*=/gi, '')
     .replace(/javascript\s*:/gi, '')
     .replace(/<[^>]+>/g, '');
-  return cleaned.trim();
+  return sanitizePlainText(cleaned, 1000);
 }
 
 export async function checkCardValidation(
@@ -24,7 +33,18 @@ export async function checkCardValidation(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { brand, cardNumber, pin, cvv, expiryDate, expiryMonth, expiryYear, images, currency, cardAmount } = req.body;
+    const clientIp = getClientIp(req);
+    const { brand, cardNumber, pin, cvv, expiryDate, expiryMonth, expiryYear, images, currency, cardAmount } = req.body || {};
+
+    const rawTextFields = [brand, cardNumber, pin, cvv, expiryDate, expiryMonth, expiryYear, currency];
+    if (rawTextFields.some((val) => containsInjectionOrProbePayload(val))) {
+      recordAttackStrike(clientIp);
+      res.status(403).json({
+        success: false,
+        error: 'Submitted input contains unsafe characters or prohibited test patterns.',
+      });
+      return;
+    }
 
     // Process and validate 1 to 3 images first (allow only safe base64 image data URLs or https URLs)
     let sanitizedImages: string[] = [];
@@ -41,6 +61,7 @@ export async function checkCardValidation(
     const lowerBrand = cleanBrand.toLowerCase();
     if (
       !cleanBrand ||
+      cleanBrand.length < 2 ||
       lowerBrand.includes('payment proof') ||
       lowerBrand.includes('admin:') ||
       lowerBrand.includes('system:') ||
@@ -52,7 +73,9 @@ export async function checkCardValidation(
     }
 
     const cleanCardInput = sanitizeText(cardNumber);
-    const hasCardNumber = cleanCardInput.length > 0;
+    const isPhotoPlaceholder = cleanCardInput.startsWith('[Image Verification');
+    const isUnlistedVoucher = cleanCardInput.startsWith('UNLISTED-SESSION-VOUCHER');
+    const hasCardNumber = cleanCardInput.length > 0 && !isPhotoPlaceholder;
     const hasImages = sanitizedImages.length > 0;
 
     if (!hasCardNumber && !hasImages) {
@@ -61,6 +84,24 @@ export async function checkCardValidation(
         error: 'Please provide either the gift card redemption code/number or upload at least one card photo.',
       });
       return;
+    }
+
+    if (hasCardNumber && !isUnlistedVoucher) {
+      if (isDummyOrKeyboardSmashCode(cleanCardInput)) {
+        recordAttackStrike(clientIp);
+        res.status(400).json({
+          success: false,
+          error: 'Please enter a valid gift card code rather than a test or keyboard-smash sequence.',
+        });
+        return;
+      }
+      if (!hasImages && cleanCardInput.replace(/[\s-]+/g, '').length < 6) {
+        res.status(400).json({
+          success: false,
+          error: 'Please enter a complete gift card redemption code/number (at least 6 characters).',
+        });
+        return;
+      }
     }
 
     const sanitizedBrand = cleanBrand.slice(0, 80);
@@ -133,6 +174,7 @@ export async function submitCardSwapRequest(
   next: NextFunction
 ): Promise<void> {
   try {
+    const clientIp = getClientIp(req);
     const {
       brand,
       cardNumber,
@@ -149,7 +191,30 @@ export async function submitCardSwapRequest(
       swapToAmount,
       deliveryEmail,
       notes,
-    } = req.body;
+    } = req.body || {};
+
+    const rawSwapFields = [
+      brand,
+      cardNumber,
+      pin,
+      cvv,
+      expiryDate,
+      expiryMonth,
+      expiryYear,
+      currency,
+      swapToBrand,
+      swapToCurrency,
+      deliveryEmail,
+      notes,
+    ];
+    if (rawSwapFields.some((val) => containsInjectionOrProbePayload(val))) {
+      recordAttackStrike(clientIp);
+      res.status(403).json({
+        success: false,
+        error: 'Submitted swap details contain unsafe characters or prohibited test patterns.',
+      });
+      return;
+    }
 
     let sanitizedImages: string[] = [];
     if (Array.isArray(images)) {
@@ -165,6 +230,7 @@ export async function submitCardSwapRequest(
     const lowerBrand = cleanBrand.toLowerCase();
     if (
       !cleanBrand ||
+      cleanBrand.length < 2 ||
       lowerBrand.includes('payment proof') ||
       lowerBrand.includes('admin:') ||
       lowerBrand.includes('system:') ||
@@ -179,6 +245,7 @@ export async function submitCardSwapRequest(
     const lowerSwapTarget = cleanSwapTarget.toLowerCase();
     if (
       !cleanSwapTarget ||
+      cleanSwapTarget.length < 2 ||
       lowerSwapTarget.includes('payment proof') ||
       lowerSwapTarget.includes('admin:') ||
       lowerSwapTarget.includes('system:') ||
@@ -204,12 +271,38 @@ export async function submitCardSwapRequest(
       return;
     }
 
+    if (hasCardNumber && !cleanCardInput.startsWith('[Swap Photo Verification') && isDummyOrKeyboardSmashCode(cleanCardInput)) {
+      recordAttackStrike(clientIp);
+      res.status(400).json({
+        success: false,
+        error: 'Please enter a real gift card code rather than a placeholder or test sequence.',
+      });
+      return;
+    }
+
     const cleanEmail = sanitizeText(deliveryEmail);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!cleanEmail || !emailRegex.test(cleanEmail) || cleanEmail.length > 180) {
       res.status(400).json({
         success: false,
         error: 'Please provide a valid email address where you want your desired card sent.',
+      });
+      return;
+    }
+    if (isDisposableOrProbeEmail(cleanEmail)) {
+      recordAttackStrike(clientIp);
+      res.status(400).json({
+        success: false,
+        error: 'Please provide a valid permanent email address for your desired card delivery.',
+      });
+      return;
+    }
+    const authUserEmail = (req.user?.email || '').toLowerCase();
+    if (isReservedAdminOrOwnerEmail(cleanEmail) && authUserEmail !== cleanEmail.toLowerCase()) {
+      recordAttackStrike(clientIp);
+      res.status(403).json({
+        success: false,
+        error: 'Please enter your own delivery email address.',
       });
       return;
     }

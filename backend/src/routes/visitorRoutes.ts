@@ -1,12 +1,20 @@
 import { Router, Response } from 'express';
 import { AuthenticatedRequest, authenticateUser, optionalAuth, requireRole } from '../middleware/authMiddleware.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { Role } from '../models/types.js';
 import { recordVisitorArrival, getAllVisitors } from '../services/visitorService.js';
 
 const router = Router();
 
+const visitorArriveRateLimit = createRateLimiter({
+  keyPrefix: 'visitor_arrive',
+  windowMs: 60 * 1000,
+  maxRequests: 6,
+  message: 'Too many tracking requests.',
+});
+
 // POST /api/visitor/arrive - Record visitor arrival, push telemetry/cloud sync, and notify Telegram bot
-router.post('/arrive', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/arrive', optionalAuth, visitorArriveRateLimit, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const result = await recordVisitorArrival(req, body, req.user?.email || null);

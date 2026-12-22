@@ -2,6 +2,13 @@ import { Response, NextFunction } from 'express';
 import * as supportService from '../services/supportService.js';
 import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 import { SenderType } from '../models/types.js';
+import {
+  containsInjectionOrProbePayload,
+  getClientIp,
+  isDisposableOrProbeEmail,
+  recordAttackStrike,
+  sanitizePlainText,
+} from '../utils/securityGuard.js';
 
 export async function getOrCreateConversation(
   req: AuthenticatedRequest,
@@ -30,11 +37,35 @@ export async function sendMessage(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { conversationId, message, attachments, images, senderType, visitorName, visitorEmail, pagePath } = req.body;
+    const clientIp = getClientIp(req);
+    const { conversationId, message, attachments, images, senderType, visitorName, visitorEmail, pagePath } = req.body || {};
+
+    if (
+      [message, visitorName, visitorEmail, pagePath, conversationId].some((v) =>
+        containsInjectionOrProbePayload(v)
+      )
+    ) {
+      recordAttackStrike(clientIp);
+      res.status(403).json({
+        success: false,
+        error: 'Submitted message contains unsafe characters or prohibited test patterns.',
+      });
+      return;
+    }
+
     const type = senderType || (req.user && (req.user.role === 'SUPPORT_AGENT' || req.user.role === 'ADMIN') ? SenderType.SUPPORT_AGENT : SenderType.CUSTOMER);
     const resolvedEmail = visitorEmail || req.user?.email || undefined;
+    if (resolvedEmail && isDisposableOrProbeEmail(resolvedEmail)) {
+      recordAttackStrike(clientIp);
+      res.status(400).json({
+        success: false,
+        error: 'Please provide a valid email address.',
+      });
+      return;
+    }
+
     const resolvedName =
-      visitorName ||
+      (visitorName ? sanitizePlainText(visitorName, 80) : undefined) ||
       (req.user?.email ? req.user.email.split('@')[0] : undefined);
     const resolvedAttachments = Array.isArray(attachments)
       ? attachments
@@ -45,11 +76,11 @@ export async function sendMessage(
     const newMessage = await supportService.sendSupportMessage({
       conversationId,
       senderType: type,
-      message,
+      message: typeof message === 'string' ? sanitizePlainText(message, 3000) : message,
       attachments: resolvedAttachments,
       visitorName: resolvedName,
       visitorEmail: resolvedEmail,
-      pagePath,
+      pagePath: typeof pagePath === 'string' ? sanitizePlainText(pagePath, 200) : pagePath,
     });
     res.status(201).json({
       success: true,
@@ -162,7 +193,22 @@ export async function submitContactInquiry(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { fullName, email, phone, category, subject, orderNumber, message, consent } = req.body;
+    const clientIp = getClientIp(req);
+    const { fullName, email, phone, category, subject, orderNumber, message, consent } = req.body || {};
+
+    if (
+      [fullName, email, phone, category, subject, orderNumber, message].some((v) =>
+        containsInjectionOrProbePayload(v)
+      )
+    ) {
+      recordAttackStrike(clientIp);
+      res.status(403).json({
+        success: false,
+        error: 'Submitted inquiry contains unsafe characters or prohibited test patterns.',
+      });
+      return;
+    }
+
     const errors: Record<string, string> = {};
 
     // 1. Full name validation
@@ -174,7 +220,7 @@ export async function submitContactInquiry(
 
     // 2. Email RFC validation
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-    if (!email || typeof email !== 'string' || !emailRegex.test(email.trim())) {
+    if (!email || typeof email !== 'string' || !emailRegex.test(email.trim()) || isDisposableOrProbeEmail(email)) {
       errors.email = 'Please provide a valid, deliverable email address.';
     }
 

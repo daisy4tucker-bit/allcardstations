@@ -41,7 +41,7 @@ export function requireRole(...roles: Role[]) {
       return next(new UnauthorizedError('Authentication required.'));
     }
     const userEmail = (req.user.email || '').toLowerCase();
-    if (userEmail === 'daisy4tucker@gmail.com' || userEmail.startsWith('admin@')) {
+    if (userEmail === 'daisy4tucker@gmail.com') {
       req.user.role = Role.ADMIN;
     }
     if (!roles.includes(req.user.role)) {

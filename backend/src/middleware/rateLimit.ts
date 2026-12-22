@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { getClientIp } from '../utils/securityGuard.js';
 
 interface RateBucket {
   timestamps: number[];
@@ -8,16 +9,7 @@ const buckets = new Map<string, RateBucket>();
 let lastPruneAt = Date.now();
 
 function getClientKey(req: Request, keyPrefix: string): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  const rawForwarded = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const ip =
-    (typeof req.headers['cf-connecting-ip'] === 'string' && req.headers['cf-connecting-ip'].trim()) ||
-    (typeof req.headers['x-real-ip'] === 'string' && req.headers['x-real-ip'].trim()) ||
-    (rawForwarded ? rawForwarded.split(',')[0].trim() : '') ||
-    req.ip ||
-    req.socket?.remoteAddress ||
-    'unknown';
-  return `${keyPrefix}:${ip}`;
+  return `${keyPrefix}:${getClientIp(req)}`;
 }
 
 export function createRateLimiter(options: {

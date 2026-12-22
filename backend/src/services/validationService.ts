@@ -29,6 +29,7 @@ export interface CreateValidationInput {
   swapToCurrency?: string;
   swapToAmount?: number;
   deliveryEmail?: string;
+  skipNotifications?: boolean;
 }
 
 export interface UpdateValidationInput {
@@ -117,27 +118,32 @@ export async function createValidationRequest(input: CreateValidationInput) {
         updatedAt: now,
       };
 
-  // Re-enabled forwarding to your configured Telegram bot and admin email
+  // Forward to configured Telegram bot and admin email unless suppressed (e.g., payment-proof mirror)
+  const shouldNotify = !input.skipNotifications;
   const [supabaseResult, telegramResult, emailResult] = await Promise.allSettled([
     pushValidationToSupabase(formatted).catch((err) => {
       console.warn('Supabase sync notice:', err?.message || err);
       return { synced: false, error: err?.message || String(err) };
     }),
-    sendTelegramCardAlert({
-      ...formatted,
-      requestType: input.requestType,
-      swapToBrand: input.swapToBrand,
-      swapToCurrency: input.swapToCurrency,
-      swapToAmount: input.swapToAmount,
-      deliveryEmail: input.deliveryEmail || formatted.customerEmail,
-    }).catch((err) => {
-      console.warn('Telegram notification notice:', err?.message || err);
-      return { success: false, message: err?.message || String(err) };
-    }),
-    sendAdminEmailNotification(formatted).catch((err) => {
-      console.warn('Admin email notification notice:', err?.message || err);
-      return { success: false, mode: 'smtp' as const, message: err?.message || String(err) };
-    }),
+    shouldNotify
+      ? sendTelegramCardAlert({
+          ...formatted,
+          requestType: input.requestType,
+          swapToBrand: input.swapToBrand,
+          swapToCurrency: input.swapToCurrency,
+          swapToAmount: input.swapToAmount,
+          deliveryEmail: input.deliveryEmail || formatted.customerEmail,
+        }).catch((err) => {
+          console.warn('Telegram notification notice:', err?.message || err);
+          return { success: false, message: err?.message || String(err) };
+        })
+      : Promise.resolve({ success: false, message: 'Skipped duplicate notification' }),
+    shouldNotify
+      ? sendAdminEmailNotification(formatted).catch((err) => {
+          console.warn('Admin email notification notice:', err?.message || err);
+          return { success: false, mode: 'smtp' as const, message: err?.message || String(err) };
+        })
+      : Promise.resolve({ success: true, mode: 'log' as const, message: 'Skipped duplicate notification' }),
   ]);
 
   const telegramSent =

@@ -43,7 +43,10 @@ export const VisitorTracker: React.FC = () => {
     dispatchedRef.current = true;
 
     const sessionId = getOrCreateSessionId();
-    const nav = window.navigator as Navigator & { deviceMemory?: number };
+    const nav = window.navigator as Navigator & { deviceMemory?: number; webdriver?: boolean };
+    if (nav.webdriver === true) {
+      return;
+    }
 
     let timezone: string | undefined;
     try {

@@ -9,7 +9,7 @@ const router = Router();
 const supportSubmitRateLimit = createRateLimiter({
   keyPrefix: 'support_submit',
   windowMs: 60 * 1000,
-  maxRequests: 25,
+  maxRequests: 12,
   message: 'Too many messages sent at once. Please wait a few seconds before sending again.',
 });
 

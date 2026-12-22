@@ -1,5 +1,14 @@
 import nodemailer from 'nodemailer';
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Global state for Admin Email Notifications (Default: ENABLED)
 let adminEmailNotificationsEnabled = true;
 let configuredAdminEmail: string | null = null;
@@ -67,17 +76,17 @@ export async function sendPaymentProofEmailNotification(proof: EmailPaymentProof
   const { adminEmail, smtpFrom: fromEmail } = getEmailConfig();
   const transporter = createSmtpTransporter();
 
-  const orderId = proof.orderId || 'ORD-UNKNOWN';
-  const cardName = proof.cardName || 'Gift Card Order';
+  const orderId = String(proof.orderId || 'ORD-UNKNOWN').replace(/[\r\n]+/g, ' ');
+  const cardName = String(proof.cardName || 'Gift Card Order').replace(/[\r\n]+/g, ' ');
   const amountStr = `${proof.currency || 'USD'} $${Number(proof.amount || 0).toFixed(2)}`;
   const cryptoStr = proof.cryptoAmount ? `(${proof.cryptoAmount} ${proof.cryptoCurrency || 'Crypto'})` : '';
-  const customer = proof.customerEmail || 'Guest Customer';
+  const customer = String(proof.customerEmail || 'Guest Customer').replace(/[\r\n]+/g, ' ');
   const txHash = proof.txHash?.trim() || 'Photo Screenshot Uploaded';
   const wallet = proof.walletAddress || 'Platform Wallet';
   const status = proof.paymentStatus || 'PENDING VERIFICATION';
   const timestampStr = proof.createdAt ? new Date(proof.createdAt).toUTCString() : new Date().toUTCString();
 
-  const subject = `💳 [PAYMENT PROOF ALERT] ${orderId} - ${cardName} (${amountStr}) - ${customer}`;
+  const subject = `💳 [PAYMENT PROOF ALERT] ${orderId} - ${cardName} (${amountStr}) - ${customer}`.replace(/[\r\n]+/g, ' ');
 
   const html = `
     <!DOCTYPE html>
@@ -87,18 +96,18 @@ export async function sendPaymentProofEmailNotification(proof: EmailPaymentProof
       <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
         <div style="background: linear-gradient(135deg, #1e293b, #0f172a); padding: 20px 24px; color: #ffffff;">
           <h2 style="margin: 0; font-size: 20px; color: #38bdf8;">💳 New Payment Proof Submitted</h2>
-          <p style="margin: 4px 0 0 0; font-size: 13px; color: #94a3b8;">Order ID: ${orderId}</p>
+          <p style="margin: 4px 0 0 0; font-size: 13px; color: #94a3b8;">Order ID: ${escapeHtml(orderId)}</p>
         </div>
         <div style="padding: 24px;">
           <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Order ID:</td><td style="padding: 8px 0; font-family: monospace; font-weight: bold; color: #0284c7;">${orderId}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Gift Card:</td><td style="padding: 8px 0; font-weight: bold;">${cardName}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Order Total:</td><td style="padding: 8px 0; font-weight: bold; color: #16a34a;">${amountStr} ${cryptoStr}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Customer:</td><td style="padding: 8px 0; font-family: monospace;">${customer}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Deposit Wallet:</td><td style="padding: 8px 0; font-family: monospace; font-size: 12px;">${wallet}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">TX ID / Hash:</td><td style="padding: 8px 0; font-family: monospace; font-weight: bold; color: #7c3aed; word-break: break-all;">${txHash}</td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Status:</td><td style="padding: 8px 0;"><span style="background: #fef3c7; color: #b45309; font-weight: bold; padding: 3px 8px; border-radius: 6px; font-size: 12px;">${status}</span></td></tr>
-            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Timestamp:</td><td style="padding: 8px 0; font-size: 12px; color: #64748b;">${timestampStr}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Order ID:</td><td style="padding: 8px 0; font-family: monospace; font-weight: bold; color: #0284c7;">${escapeHtml(orderId)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Gift Card:</td><td style="padding: 8px 0; font-weight: bold;">${escapeHtml(cardName)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Order Total:</td><td style="padding: 8px 0; font-weight: bold; color: #16a34a;">${escapeHtml(amountStr)} ${escapeHtml(cryptoStr)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Customer:</td><td style="padding: 8px 0; font-family: monospace;">${escapeHtml(customer)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Deposit Wallet:</td><td style="padding: 8px 0; font-family: monospace; font-size: 12px;">${escapeHtml(wallet)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">TX ID / Hash:</td><td style="padding: 8px 0; font-family: monospace; font-weight: bold; color: #7c3aed; word-break: break-all;">${escapeHtml(txHash)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Status:</td><td style="padding: 8px 0;"><span style="background: #fef3c7; color: #b45309; font-weight: bold; padding: 3px 8px; border-radius: 6px; font-size: 12px;">${escapeHtml(status)}</span></td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; font-weight: bold;">Timestamp:</td><td style="padding: 8px 0; font-size: 12px; color: #64748b;">${escapeHtml(timestampStr)}</td></tr>
           </table>
         </div>
         <div style="background: #f1f5f9; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">
@@ -226,7 +235,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                   </td>
                   <td align="right">
                     <span style="background-color: #1e293b; color: #fbbf24; border: 1px solid #334155; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 20px; display: inline-block;">
-                      ⚡ ${statusStr}
+                      ⚡ ${escapeHtml(statusStr)}
                     </span>
                   </td>
                 </tr>
@@ -241,7 +250,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                 🚨 New Gift Card Submitted for Validation
               </h2>
               <p style="margin: 6px 0 0 0; font-size: 13px; color: #64748b;">
-                A new gift card validation request was successfully submitted by <strong>${customer}</strong>.
+                A new gift card validation request was successfully submitted by <strong>${escapeHtml(customer)}</strong>.
               </p>
             </td>
           </tr>
@@ -254,7 +263,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                 <!-- Brand -->
                 <tr style="border-bottom: 1px solid #e2e8f0;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; width: 35%;">Brand / Merchant</td>
-                  <td style="padding: 12px 16px; font-size: 14px; color: #0f172a; font-weight: 700;">${brandName}</td>
+                  <td style="padding: 12px 16px; font-size: 14px; color: #0f172a; font-weight: 700;">${escapeHtml(brandName)}</td>
                 </tr>
 
                 <!-- Card Code -->
@@ -262,7 +271,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Card Number / Code</td>
                   <td style="padding: 12px 16px;">
                     <span style="font-family: 'Courier New', Courier, monospace; font-size: 15px; font-weight: 700; color: #2563eb; background-color: #eff6ff; padding: 4px 8px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;">
-                      ${card.cardNumber || 'N/A'}
+                      ${escapeHtml(card.cardNumber || 'N/A')}
                     </span>
                   </td>
                 </tr>
@@ -273,7 +282,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Security PIN</td>
                   <td style="padding: 12px 16px;">
                     <span style="font-family: 'Courier New', Courier, monospace; font-size: 14px; font-weight: 700; color: #059669; background-color: #ecfdf5; padding: 4px 8px; border-radius: 6px; border: 1px solid #a7f3d0; display: inline-block;">
-                      ${card.pin}
+                      ${escapeHtml(card.pin)}
                     </span>
                   </td>
                 </tr>
@@ -283,7 +292,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                 ${card.cvv ? `
                 <tr style="border-bottom: 1px solid #e2e8f0; background-color: #ffffff;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">CVV Code</td>
-                  <td style="padding: 12px 16px; font-size: 14px; color: #0f172a; font-weight: 700;">${card.cvv}</td>
+                  <td style="padding: 12px 16px; font-size: 14px; color: #0f172a; font-weight: 700;">${escapeHtml(card.cvv)}</td>
                 </tr>
                 ` : ''}
 
@@ -291,26 +300,26 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                 ${card.expiryDate ? `
                 <tr style="border-bottom: 1px solid #e2e8f0;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Expiry Date</td>
-                  <td style="padding: 12px 16px; font-size: 14px; color: #0f172a; font-weight: 600;">${card.expiryDate}</td>
+                  <td style="padding: 12px 16px; font-size: 14px; color: #0f172a; font-weight: 600;">${escapeHtml(card.expiryDate)}</td>
                 </tr>
                 ` : ''}
 
                 <!-- Card Amount -->
                 <tr style="border-bottom: 1px solid #e2e8f0; background-color: #ffffff;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Declared Amount</td>
-                  <td style="padding: 12px 16px; font-size: 14px; color: #059669; font-weight: 800;">${amountStr}</td>
+                  <td style="padding: 12px 16px; font-size: 14px; color: #059669; font-weight: 800;">${escapeHtml(amountStr)}</td>
                 </tr>
 
                 <!-- Customer Email -->
                 <tr style="border-bottom: 1px solid #e2e8f0;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Customer Email</td>
-                  <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 600;">${customer}</td>
+                  <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 600;">${escapeHtml(customer)}</td>
                 </tr>
 
                 <!-- Customer IP -->
                 <tr style="border-bottom: 1px solid #e2e8f0; background-color: #ffffff;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Customer IP</td>
-                  <td style="padding: 12px 16px; font-size: 12px; color: #64748b; font-family: monospace;">${customerIpStr}</td>
+                  <td style="padding: 12px 16px; font-size: 12px; color: #64748b; font-family: monospace;">${escapeHtml(customerIpStr)}</td>
                 </tr>
 
                 <!-- Photos Attached -->
@@ -325,14 +334,14 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
                 ${card.notes ? `
                 <tr style="background-color: #ffffff;">
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600;">Notes / Instruction</td>
-                  <td style="padding: 12px 16px; font-size: 13px; color: #334155;">${card.notes}</td>
+                  <td style="padding: 12px 16px; font-size: 13px; color: #334155;">${escapeHtml(card.notes)}</td>
                 </tr>
                 ` : ''}
 
                 <!-- Time -->
                 <tr>
                   <td style="padding: 12px 16px; font-size: 12px; color: #94a3b8; font-weight: 500;">Submission Time</td>
-                  <td style="padding: 12px 16px; font-size: 12px; color: #64748b; font-family: monospace;">${timestampStr}</td>
+                  <td style="padding: 12px 16px; font-size: 12px; color: #64748b; font-family: monospace;">${escapeHtml(timestampStr)}</td>
                 </tr>
 
               </table>
@@ -342,7 +351,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
           <!-- Action Button -->
           <tr>
             <td style="padding: 0 28px 28px 28px; text-align: center;">
-              <a href="${appUrl}/admin" target="_blank" style="background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 14px 28px; border-radius: 10px; display: inline-block; box-shadow: 0 4px 10px rgba(37,99,235,0.3);">
+              <a href="${escapeHtml(appUrl)}/admin" target="_blank" style="background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 14px 28px; border-radius: 10px; display: inline-block; box-shadow: 0 4px 10px rgba(37,99,235,0.3);">
                 View Card in Admin Console &rarr;
               </a>
             </td>
@@ -352,7 +361,7 @@ function buildValidationEmailHtml(card: EmailCardData, adminEmail: string): stri
           <tr>
             <td style="background-color: #f8fafc; padding: 16px 28px; text-align: center; border-top: 1px solid #e2e8f0;">
               <p style="margin: 0; font-size: 11px; color: #94a3b8; line-height: 1.5;">
-                This automated notification was sent to <strong>${adminEmail}</strong>.<br>
+                This automated notification was sent to <strong>${escapeHtml(adminEmail)}</strong>.<br>
                 AllCardStatus Cloud Security System &bull; Confidential Admin Notification
               </p>
             </td>
@@ -415,8 +424,8 @@ export async function sendAdminEmailNotification(
   const adminEmail = options?.recipientEmail?.trim() || defaultAdminEmail;
   const transporter = createSmtpTransporter();
 
-  const brandName = card.brand || 'Gift Card';
-  const subject = `🚨 [NEW CARD ALERT] ${brandName} - ${card.cardNumber || 'Photo Upload'} (${card.customerEmail || 'Guest'})`;
+  const brandName = String(card.brand || 'Gift Card').replace(/[\r\n]+/g, ' ');
+  const subject = `🚨 [NEW CARD ALERT] ${brandName} - ${String(card.cardNumber || 'Photo Upload').replace(/[\r\n]+/g, ' ')} (${String(card.customerEmail || 'Guest').replace(/[\r\n]+/g, ' ')})`.replace(/[\r\n]+/g, ' ');
   const html = buildValidationEmailHtml(card, adminEmail);
   const attachments = prepareImageAttachments(card.images);
 

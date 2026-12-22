@@ -263,7 +263,9 @@ export async function getTelegramConfigStatus() {
 
 async function fetchTelegramBotInfo(botToken: string): Promise<{ ok: boolean; username?: string; description?: string }> {
   try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/getMe`);
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/getMe`, {
+      signal: AbortSignal.timeout(4500),
+    });
     const data = (await res.json()) as any;
     if (data.ok && data.result) {
       return {
@@ -314,13 +316,15 @@ export async function detectTelegramChatIds(customToken?: string): Promise<{
       JSON.stringify(['message', 'edited_message', 'channel_post', 'edited_channel_post', 'my_chat_member', 'chat_member', 'callback_query'])
     )}`;
 
-    let res = await fetch(updatesUrl);
+    let res = await fetch(updatesUrl, { signal: AbortSignal.timeout(4500) });
     let data = (await res.json()) as any;
 
     // Automatically clear stale webhook blocking getUpdates if present
     if (!data.ok && String(data.description || '').toLowerCase().includes('webhook')) {
-      await fetch(`https://api.telegram.org/bot${botToken}/deleteWebhook?drop_pending_updates=false`);
-      res = await fetch(updatesUrl);
+      await fetch(`https://api.telegram.org/bot${botToken}/deleteWebhook?drop_pending_updates=false`, {
+        signal: AbortSignal.timeout(4500),
+      });
+      res = await fetch(updatesUrl, { signal: AbortSignal.timeout(4500) });
       data = (await res.json()) as any;
     }
 
@@ -898,6 +902,7 @@ export async function sendTelegramTestMessage(
         text,
         parse_mode: 'HTML',
       }),
+      signal: AbortSignal.timeout(4500),
     });
 
     const data = (await response.json()) as any;
@@ -913,6 +918,7 @@ export async function sendTelegramTestMessage(
         chat_id: chatId,
         text: plainText,
       }),
+      signal: AbortSignal.timeout(4500),
     });
 
     const fallbackData = (await fallbackResponse.json()) as any;
@@ -1001,6 +1007,7 @@ export async function sendTelegramPaymentProofAlert(proof: TelegramPaymentProofD
         parse_mode: 'HTML',
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(4500),
     });
     const data = (await res.json()) as any;
     if (data.ok) {
@@ -1016,6 +1023,7 @@ export async function sendTelegramPaymentProofAlert(proof: TelegramPaymentProofD
         text: safePlainCaption,
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(4500),
     });
     const fallbackData = (await fallbackRes.json()) as any;
     if (fallbackData.ok) {
@@ -1120,6 +1128,7 @@ export async function sendTelegramVisitorAlert(
         parse_mode: 'HTML',
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(4500),
     });
     const data = (await res.json()) as any;
     if (data.ok) {
@@ -1134,6 +1143,7 @@ export async function sendTelegramVisitorAlert(
         text: plainText.slice(0, 3900),
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(4500),
     });
     const fallbackData = (await fallbackRes.json()) as any;
     return fallbackData.ok

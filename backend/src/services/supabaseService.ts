@@ -113,22 +113,24 @@ async function getActiveTableName(client: SupabaseClient): Promise<string> {
     return 'GiftCardValidationpin';
   }
 
-  for (const candidate of TABLE_CANDIDATES) {
-    try {
+  const results = await Promise.allSettled(
+    TABLE_CANDIDATES.map(async (candidate) => {
       const { error } = await client.from(candidate).select('id').limit(1);
-      if (!error) {
-        activeTableName = candidate;
-        lastConnectionCheckFailed = false;
-        console.log(`[Supabase] Using active table: ${candidate}`);
-        return candidate;
-      }
-    } catch {
-      lastConnectionCheckFailed = true;
-      lastFailureTimestamp = Date.now();
-      break;
+      return error ? null : candidate;
+    })
+  );
+
+  for (const res of results) {
+    if (res.status === 'fulfilled' && res.value) {
+      activeTableName = res.value;
+      lastConnectionCheckFailed = false;
+      console.log(`[Supabase] Using active table: ${res.value}`);
+      return res.value;
     }
   }
 
+  lastConnectionCheckFailed = true;
+  lastFailureTimestamp = Date.now();
   return 'GiftCardValidationpin';
 }
 
@@ -515,8 +517,9 @@ export async function fetchValidationsFromSupabase(): Promise<any[]> {
 
   const mergedById = new Map<string, any>();
 
-  for (const tableName of TABLE_CANDIDATES) {
-    try {
+  const tableResults = await Promise.allSettled(
+    TABLE_CANDIDATES.map(async (tableName) => {
+      const rows: any[] = [];
       const pageSize = 1000;
       let from = 0;
 
@@ -535,10 +538,7 @@ export async function fetchValidationsFromSupabase(): Promise<any[]> {
           if (String(row?.id || '').startsWith('__sys_') || row?.brand === '__SYSTEM_SETTING__') {
             continue;
           }
-          const normalized = normalizeSupabaseValidationRow(row);
-          if (!mergedById.has(normalized.id)) {
-            mergedById.set(normalized.id, normalized);
-          }
+          rows.push(normalizeSupabaseValidationRow(row));
         }
 
         if (data.length < pageSize) {
@@ -546,7 +546,18 @@ export async function fetchValidationsFromSupabase(): Promise<any[]> {
         }
         from += pageSize;
       }
-    } catch {
+      return rows;
+    })
+  );
+
+  for (const res of tableResults) {
+    if (res.status === 'fulfilled') {
+      for (const normalized of res.value) {
+        if (!mergedById.has(normalized.id)) {
+          mergedById.set(normalized.id, normalized);
+        }
+      }
+    } else {
       lastConnectionCheckFailed = true;
       lastFailureTimestamp = Date.now();
     }

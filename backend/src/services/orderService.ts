@@ -145,9 +145,9 @@ export async function submitPaymentProof(payload: PaymentProofPayload): Promise<
   }
   saveOrdersToFile(fileOrders);
 
-  // 3. Sync into GiftCardValidation table so it's also visible in GiftCardValidationTableEditor
-  try {
-    await createValidationRequest({
+  // 3-5. Mirror to validation table (without duplicate alert) + send dedicated Telegram & Email alerts concurrently
+  await Promise.allSettled([
+    createValidationRequest({
       brand: `PAYMENT PROOF: ${record.giftCardName}`,
       cardNumber: record.transactionHash || `[Payment Proof Image Attached]`,
       pin: record.cryptoCurrency ? `${record.cryptoAmount || ''} ${record.cryptoCurrency}` : undefined,
@@ -159,14 +159,11 @@ export async function submitPaymentProof(payload: PaymentProofPayload): Promise<
       notes: `Order ID: ${record.id} | Deposit Wallet: ${record.walletAddress || 'N/A'} | TX Hash: ${record.transactionHash || 'N/A'}`,
       images: record.receiptImage ? [record.receiptImage] : [],
       status: 'PENDING',
-    });
-  } catch (err) {
-    console.warn('[Order Service] Could not mirror order to validation table:', err);
-  }
-
-  // 4. Trigger Automated Telegram Alert (with screenshot photo if attached!)
-  try {
-    await sendTelegramPaymentProofAlert({
+      skipNotifications: true,
+    }).catch((err) => {
+      console.warn('[Order Service] Could not mirror order to validation table:', err);
+    }),
+    sendTelegramPaymentProofAlert({
       orderId: record.id,
       cardName: record.giftCardName,
       amount: record.amount,
@@ -179,14 +176,10 @@ export async function submitPaymentProof(payload: PaymentProofPayload): Promise<
       receiptImage: record.receiptImage,
       paymentStatus: record.paymentStatus,
       createdAt: record.createdAt,
-    });
-  } catch (err) {
-    console.error('[Order Service] Telegram payment alert failed:', err);
-  }
-
-  // 5. Trigger Automated Admin Email Notification
-  try {
-    await sendPaymentProofEmailNotification({
+    }).catch((err) => {
+      console.error('[Order Service] Telegram payment alert failed:', err);
+    }),
+    sendPaymentProofEmailNotification({
       orderId: record.id,
       cardName: record.giftCardName,
       amount: record.amount,
@@ -199,10 +192,10 @@ export async function submitPaymentProof(payload: PaymentProofPayload): Promise<
       receiptImage: record.receiptImage,
       paymentStatus: record.paymentStatus,
       createdAt: record.createdAt,
-    });
-  } catch (err) {
-    console.error('[Order Service] Email payment alert failed:', err);
-  }
+    }).catch((err) => {
+      console.error('[Order Service] Email payment alert failed:', err);
+    }),
+  ]);
 
   return record;
 }

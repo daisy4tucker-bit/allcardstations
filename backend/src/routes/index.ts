@@ -13,8 +13,11 @@ import emailRoutes from './emailRoutes.js';
 import orderRoutes from './orderRoutes.js';
 import localeRoutes from './localeRoutes.js';
 import visitorRoutes from './visitorRoutes.js';
+import { blockScannerProbes } from '../utils/securityGuard.js';
 
 const apiRouter = Router();
+
+apiRouter.use(blockScannerProbes);
 
 apiRouter.use('/auth', authRoutes);
 apiRouter.use('/users', userRoutes);

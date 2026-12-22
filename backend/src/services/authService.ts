@@ -3,8 +3,14 @@ import { hashPassword, comparePassword } from '../utils/password.js';
 import { generateToken } from '../utils/jwt.js';
 import { BadRequestError, UnauthorizedError, ConflictError } from '../utils/errors.js';
 import { Role, UserWithProfile } from '../models/types.js';
+import {
+  containsInjectionOrProbePayload,
+  isDisposableOrProbeEmail,
+  isReservedAdminOrOwnerEmail,
+  sanitizePlainText,
+} from '../utils/securityGuard.js';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function registerUser(data: {
   firstName: string;
@@ -25,7 +31,28 @@ export async function registerUser(data: {
     throw new BadRequestError('Password must be between 6 and 128 characters.');
   }
 
+  if (
+    containsInjectionOrProbePayload(data.firstName) ||
+    containsInjectionOrProbePayload(data.lastName) ||
+    containsInjectionOrProbePayload(data.email)
+  ) {
+    throw new BadRequestError('Submitted registration fields contain unsafe characters.');
+  }
+
   const normalizedEmail = data.email.trim().toLowerCase();
+  if (isReservedAdminOrOwnerEmail(normalizedEmail)) {
+    throw new ConflictError('This email address is reserved and cannot be registered publicly.');
+  }
+  if (isDisposableOrProbeEmail(normalizedEmail)) {
+    throw new BadRequestError('Please use a valid permanent email address.');
+  }
+
+  const cleanFirstName = sanitizePlainText(data.firstName, 60);
+  const cleanLastName = sanitizePlainText(data.lastName, 60);
+  if (!cleanFirstName || !cleanLastName) {
+    throw new BadRequestError('Please enter a valid first and last name.');
+  }
+
   const existingUser = await db.findUserByEmail(normalizedEmail);
   if (existingUser) {
     throw new ConflictError('An account with this email address already exists. Please sign in.');
@@ -33,8 +60,8 @@ export async function registerUser(data: {
 
   const passwordHash = await hashPassword(data.password);
   const newUser = await db.createUser({
-    firstName: data.firstName.trim(),
-    lastName: data.lastName.trim(),
+    firstName: cleanFirstName,
+    lastName: cleanLastName,
     email: normalizedEmail,
     passwordHash,
     role: Role.CUSTOMER,
@@ -76,9 +103,9 @@ export async function loginUser(data: {
     throw new UnauthorizedError('Invalid email or password.');
   }
 
-  // Ensure Daisy Tucker or any Admin email gets full ADMIN role privileges
+  // Ensure Daisy Tucker gets full ADMIN role privileges (without trusting arbitrary admin@ registrations)
   const userEmail = user.email.toLowerCase();
-  if (userEmail === 'daisy4tucker@gmail.com' || userEmail.startsWith('admin@')) {
+  if (userEmail === 'daisy4tucker@gmail.com') {
     user.role = Role.ADMIN;
   }
 
@@ -107,7 +134,7 @@ export async function getMe(userId: string): Promise<UserWithProfile> {
   }
 
   const userEmail = user.email.toLowerCase();
-  if (userEmail === 'daisy4tucker@gmail.com' || userEmail.startsWith('admin@')) {
+  if (userEmail === 'daisy4tucker@gmail.com') {
     user.role = Role.ADMIN;
   }
 
