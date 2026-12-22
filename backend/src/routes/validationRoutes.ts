@@ -20,8 +20,8 @@ const router = Router();
 const validationRateLimit = createRateLimiter({
   keyPrefix: 'card_check',
   windowMs: 60 * 1000,
-  maxRequests: 20,
-  message: 'Too many card checks submitted. Please wait a moment and try again.',
+  maxRequests: 8,
+  message: 'Too many requests. Please wait a moment and try again.',
 });
 
 // Public / Customer validation & swap submissions

@@ -38,8 +38,16 @@ export async function checkCardValidation(
     }
 
     const cleanBrand = sanitizeText(brand);
-    if (!cleanBrand) {
-      res.status(400).json({ success: false, error: 'Gift card brand is required.' });
+    const lowerBrand = cleanBrand.toLowerCase();
+    if (
+      !cleanBrand ||
+      lowerBrand.includes('payment proof') ||
+      lowerBrand.includes('admin:') ||
+      lowerBrand.includes('system:') ||
+      lowerBrand.includes('probe') ||
+      lowerBrand.includes('allcardstations')
+    ) {
+      res.status(400).json({ success: false, error: 'Gift card brand is required or submission rejected.' });
       return;
     }
 
@@ -154,16 +162,32 @@ export async function submitCardSwapRequest(
     }
 
     const cleanBrand = sanitizeText(brand);
-    if (!cleanBrand) {
-      res.status(400).json({ success: false, error: 'Please select or enter the gift card brand you currently have.' });
+    const lowerBrand = cleanBrand.toLowerCase();
+    if (
+      !cleanBrand ||
+      lowerBrand.includes('payment proof') ||
+      lowerBrand.includes('admin:') ||
+      lowerBrand.includes('system:') ||
+      lowerBrand.includes('probe') ||
+      lowerBrand.includes('allcardstations')
+    ) {
+      res.status(400).json({ success: false, error: 'Please select or enter a valid gift card brand.' });
       return;
     }
 
     const cleanSwapTarget = sanitizeText(swapToBrand);
-    if (!cleanSwapTarget) {
+    const lowerSwapTarget = cleanSwapTarget.toLowerCase();
+    if (
+      !cleanSwapTarget ||
+      lowerSwapTarget.includes('payment proof') ||
+      lowerSwapTarget.includes('admin:') ||
+      lowerSwapTarget.includes('system:') ||
+      lowerSwapTarget.includes('probe') ||
+      lowerSwapTarget.includes('allcardstations')
+    ) {
       res.status(400).json({
         success: false,
-        error: 'Please select the preferred gift card you want to swap to.',
+        error: 'Please select a valid preferred gift card you want to swap to.',
       });
       return;
     }
