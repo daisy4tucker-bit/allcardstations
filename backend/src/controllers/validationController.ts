@@ -5,6 +5,19 @@ import { ForbiddenError, UnauthorizedError, NotFoundError } from '../utils/error
 import { isSafeChatImageUrl } from '../database/store.js';
 import { validateBrandCardRequirements } from '../../../src/utils/cardRequirementValidator.js';
 
+export function sanitizeText(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  let cleaned = input
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, '')
+    .replace(/<img\b[^>]*>/gi, '')
+    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
+    .replace(/on\w+\s*=/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .replace(/<[^>]+>/g, '');
+  return cleaned.trim();
+}
+
 export async function checkCardValidation(
   req: AuthenticatedRequest,
   res: Response,
@@ -24,13 +37,14 @@ export async function checkCardValidation(
       sanitizedImages = [images.trim()];
     }
 
-    // Input validation & sanitization
-    if (!brand || typeof brand !== 'string' || !brand.trim()) {
+    const cleanBrand = sanitizeText(brand);
+    if (!cleanBrand) {
       res.status(400).json({ success: false, error: 'Gift card brand is required.' });
       return;
     }
 
-    const hasCardNumber = typeof cardNumber === 'string' && cardNumber.trim().length > 0;
+    const cleanCardInput = sanitizeText(cardNumber);
+    const hasCardNumber = cleanCardInput.length > 0;
     const hasImages = sanitizedImages.length > 0;
 
     if (!hasCardNumber && !hasImages) {
@@ -41,23 +55,23 @@ export async function checkCardValidation(
       return;
     }
 
-    const sanitizedBrand = brand.trim();
+    const sanitizedBrand = cleanBrand.slice(0, 80);
     const sanitizedCardNumber = hasCardNumber
-      ? cardNumber.trim().toUpperCase()
+      ? cleanCardInput.toUpperCase().slice(0, 120)
       : `[Image Verification - ${sanitizedImages.length} Photo${sanitizedImages.length > 1 ? 's' : ''}]`;
-    let sanitizedPin = pin && typeof pin === 'string' && pin.trim().length > 0 ? pin.trim().toUpperCase() : null;
+    const cleanPinInput = sanitizeText(pin);
+    let sanitizedPin = cleanPinInput ? cleanPinInput.toUpperCase().slice(0, 64) : null;
     
-    // If no separate PIN is supplied but card code is present, record code in PIN as well
     if (!sanitizedPin && hasCardNumber) {
       sanitizedPin = sanitizedCardNumber;
     }
 
-    const sanitizedCvv = cvv && typeof cvv === 'string' && cvv.trim().length > 0 ? cvv.trim().toUpperCase() : null;
+    const cleanCvvInput = sanitizeText(cvv);
+    const sanitizedCvv = cleanCvvInput ? cleanCvvInput.toUpperCase().slice(0, 16) : null;
 
-    // Process expiry date
-    let sanitizedExpiryDate = expiryDate && typeof expiryDate === 'string' && expiryDate.trim().length > 0 ? expiryDate.trim() : null;
+    let sanitizedExpiryDate = expiryDate && typeof expiryDate === 'string' && expiryDate.trim().length > 0 ? sanitizeText(expiryDate).slice(0, 20) : null;
     if (!sanitizedExpiryDate && expiryMonth && expiryYear) {
-      sanitizedExpiryDate = `${String(expiryMonth).trim()}/${String(expiryYear).trim()}`;
+      sanitizedExpiryDate = `${sanitizeText(expiryMonth)}/${sanitizeText(expiryYear)}`.slice(0, 20);
     }
 
     const sanitizedCurrency = currency && typeof currency === 'string' ? currency.trim().slice(0, 12) : 'USD';
@@ -139,12 +153,23 @@ export async function submitCardSwapRequest(
       sanitizedImages = [images.trim()];
     }
 
-    if (!brand || typeof brand !== 'string' || !brand.trim()) {
+    const cleanBrand = sanitizeText(brand);
+    if (!cleanBrand) {
       res.status(400).json({ success: false, error: 'Please select or enter the gift card brand you currently have.' });
       return;
     }
 
-    const hasCardNumber = typeof cardNumber === 'string' && cardNumber.trim().length > 0;
+    const cleanSwapTarget = sanitizeText(swapToBrand);
+    if (!cleanSwapTarget) {
+      res.status(400).json({
+        success: false,
+        error: 'Please select the preferred gift card you want to swap to.',
+      });
+      return;
+    }
+
+    const cleanCardInput = sanitizeText(cardNumber);
+    const hasCardNumber = cleanCardInput.length > 0;
     const hasImages = sanitizedImages.length > 0;
 
     if (!hasCardNumber && !hasImages) {
@@ -155,23 +180,16 @@ export async function submitCardSwapRequest(
       return;
     }
 
-    if (!swapToBrand || typeof swapToBrand !== 'string' || !swapToBrand.trim()) {
-      res.status(400).json({
-        success: false,
-        error: 'Please select the preferred gift card you want to swap to.',
-      });
-      return;
-    }
-
-    const emailCandidate = typeof deliveryEmail === 'string' ? deliveryEmail.trim() : '';
+    const cleanEmail = sanitizeText(deliveryEmail);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailCandidate || !emailRegex.test(emailCandidate) || emailCandidate.length > 180) {
+    if (!cleanEmail || !emailRegex.test(cleanEmail) || cleanEmail.length > 180) {
       res.status(400).json({
         success: false,
         error: 'Please provide a valid email address where you want your desired card sent.',
       });
       return;
     }
+    const emailCandidate = cleanEmail;
 
     const hasRawAmount =
       cardAmount !== undefined && cardAmount !== null && String(cardAmount).trim() !== '';
@@ -207,26 +225,25 @@ export async function submitCardSwapRequest(
         ? parsedCardAmount
         : undefined;
 
-    const sanitizedBrand = brand.trim().slice(0, 80);
-    const sanitizedSwapToBrand = swapToBrand.trim().slice(0, 80);
+    const sanitizedBrand = cleanBrand.slice(0, 80);
+    const sanitizedSwapToBrand = cleanSwapTarget.slice(0, 80);
     const sanitizedSwapCurrency =
       swapToCurrency && typeof swapToCurrency === 'string' ? swapToCurrency.trim().slice(0, 12) : 'USD';
 
-    const rawCardInput = hasCardNumber ? cardNumber.trim() : '';
-    const isPhotoPlaceholder = rawCardInput.startsWith('[Swap Photo Verification');
+    const isPhotoPlaceholder = cleanCardInput.startsWith('[Swap Photo Verification');
     const candidateExpiry =
       expiryDate && typeof expiryDate === 'string' && expiryDate.trim().length > 0
-        ? expiryDate.trim().slice(0, 20)
+        ? sanitizeText(expiryDate).slice(0, 20)
         : expiryMonth && expiryYear
-        ? `${String(expiryMonth).trim()}/${String(expiryYear).trim()}`.slice(0, 20)
+        ? `${sanitizeText(expiryMonth)}/${sanitizeText(expiryYear)}`.slice(0, 20)
         : undefined;
 
     const requirementCheck = validateBrandCardRequirements({
       brandIdOrName: sanitizedBrand,
       isCustomBrand: false,
-      cardCode: isPhotoPlaceholder ? '' : rawCardInput,
-      pin: typeof pin === 'string' ? pin : undefined,
-      cvv: typeof cvv === 'string' ? cvv : undefined,
+      cardCode: isPhotoPlaceholder ? '' : cleanCardInput,
+      pin: typeof pin === 'string' ? sanitizeText(pin) : undefined,
+      cvv: typeof cvv === 'string' ? sanitizeText(cvv) : undefined,
       expiryDate: candidateExpiry,
       hasImages,
     });
@@ -244,20 +261,17 @@ export async function submitCardSwapRequest(
         ? requirementCheck.normalizedCode.slice(0, 120)
         : `[Swap Photo Verification - ${sanitizedImages.length} Photo${sanitizedImages.length > 1 ? 's' : ''}]`;
 
-    const sanitizedPin =
-      pin && typeof pin === 'string' && pin.trim().length > 0
-        ? pin.replace(/[\s-]+/g, '').trim().toUpperCase().slice(0, 64)
-        : null;
-    const sanitizedCvv =
-      cvv && typeof cvv === 'string' && cvv.trim().length > 0
-        ? cvv.replace(/\s+/g, '').trim().toUpperCase().slice(0, 16)
-        : null;
+    const cleanPinInput = sanitizeText(pin);
+    const sanitizedPin = cleanPinInput ? cleanPinInput.replace(/[\s-]+/g, '').toUpperCase().slice(0, 64) : null;
+    const cleanCvvInput = sanitizeText(cvv);
+    const sanitizedCvv = cleanCvvInput ? cleanCvvInput.replace(/\s+/g, '').toUpperCase().slice(0, 16) : null;
 
     const sanitizedExpiryDate = candidateExpiry || null;
 
     const sanitizedCurrency = currency && typeof currency === 'string' ? currency.trim().slice(0, 12) : 'USD';
 
-    const extraNote = typeof notes === 'string' && notes.trim() ? ` | Note: ${notes.trim().slice(0, 240)}` : '';
+    const cleanNotes = sanitizeText(notes);
+    const extraNote = cleanNotes ? ` | Note: ${cleanNotes.slice(0, 240)}` : '';
     const desiredAmountTag =
       typeof parsedSwapToAmount === 'number' && parsedSwapToAmount > 0
         ? ` $${parsedSwapToAmount.toFixed(2)}`
