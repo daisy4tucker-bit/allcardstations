@@ -23,7 +23,8 @@ export function getClientIp(req: Request): string {
   ];
   for (const val of candidates) {
     if (typeof val === 'string' && val.trim()) {
-      return val.split(',')[0].trim().replace(/^::ffff:/, '');
+      const cleaned = val.split(',')[0].trim().replace(/^::ffff:/, '').replace(/[^0-9a-fA-F.:]/g, '').slice(0, 45);
+      if (cleaned) return cleaned;
     }
   }
   return 'unknown';
@@ -67,12 +68,113 @@ export function isIpTemporarilyBanned(ip: string): boolean {
   return false;
 }
 
+const EXPLOIT_SCANNER_UA_PATTERN =
+  /sqlmap|nikto|nuclei|nmap|masscan|zgrab|dirbuster|gobuster|ffuf|wpscan|acunetix|nessus|openvas|burpsuite|burpcollaborator|havij|commix|xsstrike|dalfox|feroxbuster|katana|hydra|metasploit|w3af|arachni|netsparker|skipfish|webinspect|appcheck/i;
+
 const SCANNER_UA_PATTERN =
   /sqlmap|nikto|nuclei|nmap|masscan|zgrab|dirbuster|gobuster|ffuf|wpscan|acunetix|nessus|openvas|burpsuite|burpcollaborator|havij|commix|xsstrike|dalfox|playwright|puppeteer|selenium|webdriver|headlesschrome|phantomjs|python-requests|python-urllib|aiohttp|httpx|go-http-client|libwww-perl|curl\/|wget\/|postmanruntime|insomnia|feroxbuster|katana/i;
+
+export function isKnownExploitScannerUserAgent(userAgent?: string | null): boolean {
+  if (!userAgent || typeof userAgent !== 'string') return false;
+  return EXPLOIT_SCANNER_UA_PATTERN.test(userAgent);
+}
 
 export function isKnownScannerUserAgent(userAgent?: string | null): boolean {
   if (!userAgent || typeof userAgent !== 'string') return false;
   return SCANNER_UA_PATTERN.test(userAgent);
+}
+
+const SUSPICIOUS_PROBE_PATH_PATTERN =
+  /(?:^|\/)(?:\.env(?:\.[a-z0-9_-]+)?(?:$|[/?#])|\.git(?:\/|$|[?#])|\.svn(?:\/|$|[?#])|\.hg(?:\/|$|[?#])|\.htaccess|\.htpasswd|\.ds_store|\.aws(?:\/|$|[?#])|\.ssh(?:\/|$|[?#])|\.vscode(?:\/|$|[?#])|\.idea(?:\/|$|[?#])|wp-admin(?:\/|$|[?#])|wp-login\.php|wp-config\.php|wp-includes(?:\/|$|[?#])|wp-content(?:\/|$|[?#])|xmlrpc\.php|phpmyadmin|pma(?:\/|$|[?#])|adminer\.php|phpinfo\.php|cgi-bin(?:\/|$|[?#])|actuator(?:\/|$|[?#])|server-status|server-info|druid(?:\/|$|[?#])|jenkins(?:\/|$|[?#])|swagger-ui|graphql(?:\/|$|[?#])|dev\.db|prisma\/|backend\/|package\.json|package-lock\.json|tsconfig\.json|dockerfile|docker-compose)/i;
+
+const SUSPICIOUS_EXTENSION_PATTERN =
+  /\.(?:php\d?|phtml|asp|aspx|jsp|jspx|cgi|pl|sql|sqlite|sqlite3|db|bak|old|orig|swp|swo|ini|conf|log|sh|bash|env)(?:$|[?#])/i;
+
+const PATH_TRAVERSAL_PATTERN = /(?:^|[/\\])\.\.(?:[/\\]|$)|%2e%2e(?:%2f|%5c|\/|\\|$)|\0|%00/i;
+
+export function isSuspiciousProbePath(rawPath: string): boolean {
+  if (!rawPath || typeof rawPath !== 'string') return false;
+  let decoded = rawPath;
+  for (let i = 0; i < 2; i++) {
+    try {
+      if (/%[0-9a-f]{2}/i.test(decoded)) {
+        const next = decodeURIComponent(decoded);
+        if (next === decoded) break;
+        decoded = next;
+      } else {
+        break;
+      }
+    } catch {
+      return true;
+    }
+  }
+  const lower = decoded.toLowerCase();
+  if (lower.startsWith('/.well-known/') || lower === '/robots.txt' || lower === '/sitemap.xml') {
+    return false;
+  }
+  if (lower.startsWith('/zohoverify/verifyforzoho.html')) {
+    return false;
+  }
+  if (PATH_TRAVERSAL_PATTERN.test(rawPath) || PATH_TRAVERSAL_PATTERN.test(decoded)) {
+    return true;
+  }
+  const pathOnly = decoded.split('?')[0].split('#')[0];
+  if (SUSPICIOUS_PROBE_PATH_PATTERN.test(pathOnly)) {
+    return true;
+  }
+  // Ignore static Vite/API routes unless they match sensitive extensions
+  if (
+    !pathOnly.startsWith('/assets/') &&
+    !pathOnly.startsWith('/cards/') &&
+    SUSPICIOUS_EXTENSION_PATTERN.test(pathOnly)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isAllowedHostHeader(rawHost: string | undefined | null): boolean {
+  if (!rawHost || typeof rawHost !== 'string') return false;
+  const host = rawHost.split(',')[0].trim().toLowerCase();
+  if (!host || host.length > 253) return false;
+  // Strip port safely for validation
+  const hostname = host.replace(/:\d{1,5}$/, '');
+  if (!/^[a-z0-9.-]+$/.test(hostname)) return false;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0') return true;
+  if (hostname === 'allcardstatus.com' || hostname.endsWith('.allcardstatus.com')) return true;
+  if (hostname.endsWith('.run.app') || hostname.endsWith('.vercel.app')) return true;
+  return false;
+}
+
+export function sanitizeRedirectPath(rawUrl: string | undefined | null): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  const cleaned = rawUrl.replace(/[\r\n]/g, '').trim();
+  if (!cleaned.startsWith('/') || cleaned.startsWith('//') || cleaned.startsWith('/\\')) {
+    return '/';
+  }
+  return cleaned;
+}
+
+export function blockSuspiciousProbePaths(req: Request, res: Response, next: NextFunction): void {
+  const ip = getClientIp(req);
+  const rawTarget = req.originalUrl || req.url || req.path || '';
+  const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+
+  if (isKnownExploitScannerUserAgent(ua) && req.path !== '/api/health') {
+    recordAttackStrike(ip);
+    console.warn(`[Security Guard] Blocked exploit scanner UA (${ua.slice(0, 80)}) on ${req.method} ${req.path} from IP ${ip}`);
+    res.status(403).json({ success: false, error: 'Access denied.' });
+    return;
+  }
+
+  if (isSuspiciousProbePath(rawTarget)) {
+    recordAttackStrike(ip);
+    console.warn(`[Security Guard] Blocked probe path ${rawTarget.slice(0, 120)} from IP ${ip}`);
+    res.status(404).send('Not Found');
+    return;
+  }
+
+  next();
 }
 
 const THREAT_PATTERNS: RegExp[] = [
@@ -91,20 +193,31 @@ const THREAT_PATTERNS: RegExp[] = [
   /(?:deadbeef|cafebabe|baadf00d|deadcode|feedface|badbeef|zzrandom|random\d+ctrl)/i,
   /(?:union\s+(?:all\s+)?select|waitfor\s+delay|pg_sleep\s*\(|sleep\s*\(\s*\d+\s*\)|benchmark\s*\(|xp_cmdshell|information_schema)/i,
   /(?:'\s*(?:or|and)\s*['"]?\d+['"]?\s*=\s*['"]?\d+|--\s*$|;\s*drop\s+table)/i,
+  /(?:\.\.[/\\]|%2e%2e(?:%2f|%5c|\/|\\))/i,
+  /\b(?:169\.254\.169\.254|metadata\.google\.internal|\/etc\/passwd|\/etc\/shadow|\/proc\/self)\b/i,
+  /(?:;\s*(?:cat|ls|id|whoami|uname|wget|curl|nc|bash|sh|chmod)\b|\$\(\s*(?:cat|id|whoami|wget|curl|bash|sh)\b)/i,
+  /\{\{\s*[\d\s+\-*/.'"]+\s*\}\}/,
+  /\0/,
 ];
 
 export function containsInjectionOrProbePayload(input: unknown): boolean {
   if (typeof input !== 'string') return false;
   const trimmed = input.trim();
   if (!trimmed) return false;
-  // Decode simple URL encoding once to catch %3Cscript%3E probes
+  // Decode URL encoding up to 2 passes to catch single and double-encoded probes
   let decoded = trimmed;
-  try {
-    if (/%[0-9a-f]{2}/i.test(trimmed)) {
-      decoded = decodeURIComponent(trimmed);
+  for (let i = 0; i < 2; i++) {
+    try {
+      if (/%[0-9a-f]{2}/i.test(decoded)) {
+        const next = decodeURIComponent(decoded);
+        if (next === decoded) break;
+        decoded = next;
+      } else {
+        break;
+      }
+    } catch {
+      break;
     }
-  } catch {
-    decoded = trimmed;
   }
 
   for (const pattern of THREAT_PATTERNS) {
@@ -131,7 +244,6 @@ export function isDisposableOrProbeEmail(email: unknown): boolean {
 }
 
 const RESERVED_OWNER_EMAILS = new Set([
-  'daisy4tucker@gmail.com',
   'admin@allcardstatus.com',
   'support@allcardstatus.com',
   'admin@allcardstation.com',
@@ -209,6 +321,23 @@ export function sanitizePlainText(input: unknown, maxLen = 300): string {
     .slice(0, maxLen);
 }
 
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasPrototypePollutionKey(value: unknown, depth = 0): boolean {
+  if (depth > 6 || value === null || value === undefined || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < Math.min(value.length, 50); i++) {
+      if (hasPrototypePollutionKey(value[i], depth + 1)) return true;
+    }
+    return false;
+  }
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (DANGEROUS_KEYS.has(key)) return true;
+    if (hasPrototypePollutionKey((value as Record<string, unknown>)[key], depth + 1)) return true;
+  }
+  return false;
+}
+
 function scanObjectForThreats(value: unknown, depth = 0): boolean {
   if (depth > 5 || value === null || value === undefined) return false;
   if (typeof value === 'string') {
@@ -226,6 +355,7 @@ function scanObjectForThreats(value: unknown, depth = 0): boolean {
   }
   if (typeof value === 'object') {
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (DANGEROUS_KEYS.has(k)) return true;
       if (k === 'images' || k === 'attachments' || k === 'receiptImage') {
         if (typeof v === 'string' && /^data:image\//i.test(v.trim())) continue;
       }
@@ -253,9 +383,9 @@ export function blockScannerProbes(req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  // Allow Telegram webhook updates from Telegram servers and GET health checks
+  // Allow Telegram webhook updates from Telegram servers and bare GET health checks
   const path = req.path || '';
-  if (path.startsWith('/telegram/webhook') || path === '/health') {
+  if (path.startsWith('/telegram/webhook') || (path === '/health' && !req.originalUrl?.includes('?'))) {
     next();
     return;
   }
@@ -263,7 +393,10 @@ export function blockScannerProbes(req: Request, res: Response, next: NextFuncti
   const method = req.method.toUpperCase();
   const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
 
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && isKnownScannerUserAgent(ua)) {
+  if (
+    isKnownExploitScannerUserAgent(ua) ||
+    (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && isKnownScannerUserAgent(ua))
+  ) {
     recordAttackStrike(ip);
     console.warn(`[Security Guard] Blocked automated scanner UA (${ua.slice(0, 80)}) on ${method} ${path} from IP ${ip}`);
     res.status(403).json({
@@ -273,7 +406,7 @@ export function blockScannerProbes(req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  // Check query string on any request for active XSS / SQLi probe payloads
+  // Check query string on any request for active XSS / SQLi / traversal probe payloads
   if (req.originalUrl && containsInjectionOrProbePayload(req.originalUrl)) {
     recordAttackStrike(ip);
     console.warn(`[Security Guard] Blocked suspicious query probe on ${method} ${path} from IP ${ip}`);
@@ -284,16 +417,31 @@ export function blockScannerProbes(req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  // Scan JSON body on public mutation endpoints
+  // Block prototype pollution keys on every mutating JSON request
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && req.body && hasPrototypePollutionKey(req.body)) {
+    recordAttackStrike(ip);
+    console.warn(`[Security Guard] Blocked prototype pollution attempt on ${method} ${path} from IP ${ip}`);
+    res.status(400).json({
+      success: false,
+      error: 'Invalid request structure.',
+    });
+    return;
+  }
+
+  // Scan JSON body on public and customer mutation endpoints
   const isProtectedIngestionRoute =
     path.startsWith('/validation/check') ||
     path.startsWith('/validation/swap') ||
     path.startsWith('/orders/payment-proof') ||
     path.startsWith('/support/messages') ||
     path.startsWith('/support/contact') ||
+    path.startsWith('/support/conversations') ||
     path.startsWith('/visitor/arrive') ||
     path.startsWith('/auth/register') ||
-    path.startsWith('/auth/login');
+    path.startsWith('/auth/login') ||
+    path.startsWith('/favorites') ||
+    path.startsWith('/recipients') ||
+    path.startsWith('/users/profile');
 
   if (isProtectedIngestionRoute && ['POST', 'PUT', 'PATCH'].includes(method) && req.body) {
     if (scanObjectForThreats(req.body)) {

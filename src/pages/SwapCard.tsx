@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -23,6 +23,7 @@ import {
   Tag,
   Calendar,
   ArrowRight,
+  ChevronDown,
 } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { SEO } from '../components/common/SEO';
@@ -71,6 +72,191 @@ function sanitizeAmountInput(raw: string): string {
   if (parts.length <= 1) return cleaned;
   return `${parts[0]}.${parts.slice(1).join('').slice(0, 2)}`;
 }
+
+interface CompactBrandDropdownProps {
+  brands: ValidationBrand[];
+  selectedBrand: ValidationBrand | null;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  onSelectBrand: (brand: ValidationBrand) => void;
+  onSwitchToCustom: () => void;
+  customOptionLabel: string;
+  searchPlaceholder: string;
+  accentColor: 'blue' | 'emerald';
+  triggerId: string;
+}
+
+const CompactBrandDropdown: React.FC<CompactBrandDropdownProps> = ({
+  brands,
+  selectedBrand,
+  searchQuery,
+  onSearchChange,
+  onSelectBrand,
+  onSwitchToCustom,
+  customOptionLabel,
+  searchPlaceholder,
+  accentColor,
+  triggerId,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => searchInputRef.current?.focus(), 20);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  const accentBorder =
+    accentColor === 'emerald'
+      ? 'border-emerald-500/80 ring-2 ring-emerald-500/20'
+      : 'border-blue-500/80 ring-2 ring-blue-500/20';
+
+  const selectedRowBg =
+    accentColor === 'emerald'
+      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+      : 'bg-blue-50 dark:bg-blue-950/50 text-[#2563EB] dark:text-blue-300';
+
+  const changeColor =
+    accentColor === 'emerald'
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : 'text-[#2563EB] dark:text-blue-400';
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        id={triggerId}
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border transition-all cursor-pointer text-left ${
+          isOpen ? accentBorder : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-11 h-7 rounded-lg overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shrink-0">
+            <img
+              src={selectedBrand?.image || '/cards/visa-blue.svg'}
+              alt={selectedBrand?.name || 'Gift Card'}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="min-w-0">
+            <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+              {selectedBrand?.name || 'Select a gift card'}
+            </span>
+            {selectedBrand?.category && (
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:block truncate">
+                {selectedBrand.category}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className={`text-xs font-bold ${changeColor}`}>Change</span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          />
+        </div>
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 right-0 mt-1.5 z-30 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-slate-100 dark:border-slate-800">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100/70 dark:divide-slate-800/70">
+            {brands.length === 0 ? (
+              <div className="px-4 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+                No matching brand found. Use custom brand below.
+              </div>
+            ) : (
+              brands.map((brand) => {
+                const isSelected = selectedBrand?.id === brand.id;
+                return (
+                  <button
+                    key={brand.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectBrand(brand);
+                      onSearchChange('');
+                      setIsOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? selectedRowBg
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-10 h-6 rounded-md overflow-hidden bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-700 shrink-0">
+                        <img
+                          src={brand.image}
+                          alt={brand.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <span className="text-xs sm:text-sm font-semibold truncate">{brand.name}</span>
+                    </div>
+                    {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          <div className="p-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onSwitchToCustom();
+              }}
+              className="w-full py-2 px-3 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{customOptionLabel}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const SwapCard: React.FC = () => {
   const { user } = useAuth();
@@ -153,13 +339,19 @@ export const SwapCard: React.FC = () => {
   const [customTargetBrandName, setCustomTargetBrandName] = useState('');
   const [targetCurrency, setTargetCurrency] = useState('USD');
   const [swapToAmount, setSwapToAmount] = useState('');
+  const [hasCustomTargetAmount, setHasCustomTargetAmount] = useState(false);
 
   // Delivery email & optional note
-  const [deliveryEmail, setDeliveryEmail] = useState(user?.email || '');
+  const [deliveryEmail, setDeliveryEmail] = useState('');
   const [swapNote, setSwapNote] = useState('');
+  const [showOptionalNote, setShowOptionalNote] = useState(false);
 
-  // Submission & validation UI state
+  // Submission, 14s processing countdown & validation UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isProcessingSwap, setIsProcessingSwap] = useState(false);
+  const [processingSeconds, setProcessingSeconds] = useState(14);
+  const [pendingSwapResult, setPendingSwapResult] = useState<SwapSubmissionResult | null>(null);
+  const [pendingApiComplete, setPendingApiComplete] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [swapResult, setSwapResult] = useState<SwapSubmissionResult | null>(null);
   const [copiedId, setCopiedId] = useState(false);
@@ -277,7 +469,11 @@ export const SwapCard: React.FC = () => {
       setFormErrors((prev) => ({ ...prev, pin: undefined }));
     }
     if (data.amount && data.amount > 0) {
-      setCardAmount(data.amount.toFixed(2));
+      const formatted = data.amount.toFixed(2);
+      setCardAmount(formatted);
+      if (!hasCustomTargetAmount) {
+        setSwapToAmount(formatted);
+      }
     }
     if (data.currency) {
       setSourceCurrency(data.currency);
@@ -293,8 +489,31 @@ export const SwapCard: React.FC = () => {
     setTimeout(() => setCopiedId(false), 2000);
   };
 
+  useEffect(() => {
+    if (!isProcessingSwap) return;
+    if (processingSeconds <= 0) {
+      if (pendingApiComplete && pendingSwapResult) {
+        setSwapResult(pendingSwapResult);
+        setIsProcessingSwap(false);
+        setPendingSwapResult(null);
+        setPendingApiComplete(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setProcessingSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [isProcessingSwap, processingSeconds, pendingApiComplete, pendingSwapResult]);
+
   const handleResetSwap = () => {
     setSwapResult(null);
+    setIsProcessingSwap(false);
+    setProcessingSeconds(14);
+    setPendingSwapResult(null);
+    setPendingApiComplete(false);
     setApiError(null);
     setFormErrors({});
     setCardCode('');
@@ -302,8 +521,11 @@ export const SwapCard: React.FC = () => {
     setCardCvv('');
     setCardAmount('');
     setSwapToAmount('');
+    setHasCustomTargetAmount(false);
     setUploadedImages([]);
+    setDeliveryEmail('');
     setSwapNote('');
+    setShowOptionalNote(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -321,7 +543,7 @@ export const SwapCard: React.FC = () => {
     const trimmedAmount = cardAmount.trim();
     const parsedSourceAmount = trimmedAmount ? parseFloat(trimmedAmount) : NaN;
     if (!trimmedAmount && !hasImages) {
-      errors.amount = 'Please enter the card value / amount or attach card photos.';
+      errors.amount = 'Please enter the card amount or attach card photos.';
     } else if (
       trimmedAmount &&
       (!Number.isFinite(parsedSourceAmount) || parsedSourceAmount <= 0 || parsedSourceAmount > 100000)
@@ -379,6 +601,11 @@ export const SwapCard: React.FC = () => {
     setFormErrors({});
     setApiError(null);
     setIsSubmitting(true);
+    setPendingSwapResult(null);
+    setPendingApiComplete(false);
+    setProcessingSeconds(14);
+    setIsProcessingSwap(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     try {
       const safeAmount =
@@ -402,6 +629,7 @@ export const SwapCard: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({
           brand: effectiveSourceBrandName,
+          isCustomBrand: isCustomSourceBrand,
           cardNumber: submittedCardNumber,
           pin: securityPin.trim() || undefined,
           cvv: cardCvv.trim() || undefined,
@@ -427,7 +655,7 @@ export const SwapCard: React.FC = () => {
           typeof record.swapToAmount === 'number'
             ? record.swapToAmount
             : safeSwapToAmount ?? resultSourceAmount;
-        setSwapResult({
+        setPendingSwapResult({
           swapId: record.swapId || record.validationId || record.id,
           brand: record.brand || effectiveSourceBrandName,
           swapToBrand: record.swapToBrand || effectiveTargetBrandName,
@@ -441,8 +669,11 @@ export const SwapCard: React.FC = () => {
           imagesCount: typeof record.imagesCount === 'number' ? record.imagesCount : uploadedImages.length,
           createdAt: record.createdAt || new Date().toISOString(),
         });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setPendingApiComplete(true);
       } else {
+        setIsProcessingSwap(false);
+        setPendingSwapResult(null);
+        setPendingApiComplete(false);
         setApiError(
           maskErrorMessage(
             res?.error?.message || res?.error,
@@ -451,6 +682,9 @@ export const SwapCard: React.FC = () => {
         );
       }
     } catch (err: any) {
+      setIsProcessingSwap(false);
+      setPendingSwapResult(null);
+      setPendingApiComplete(false);
       setApiError(
         maskErrorMessage(err, 'Service is temporarily busy. Please try again in a moment.')
       );
@@ -460,7 +694,7 @@ export const SwapCard: React.FC = () => {
   };
 
   return (
-    <div id="swap-card-page" className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-14 transition-colors">
+    <div id="swap-card-page" className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 sm:pb-14 transition-colors">
       <SEO
         title="Swap Gift Card Online – Exchange Cards"
         description="Swap your gift card for Apple, Amazon, Steam, PlayStation, Xbox or Visa online. Enter card details, pick your desired card & amount, and receive by email."
@@ -517,33 +751,119 @@ export const SwapCard: React.FC = () => {
       />
 
       <PageContainer breadcrumbs={[{ label: 'Swap Card' }]}>
-        <div className="max-w-5xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/70">
+        <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
+          {/* Header - Direct & compact on mobile */}
+          <div className="text-center max-w-2xl mx-auto space-y-1 sm:space-y-2">
+            <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/70">
               <ArrowLeftRight className="w-3.5 h-3.5" />
               <span>Instant Card Swap Desk</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-              Swap Gift Card for Any Brand
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+              Swap Gift Card
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Enter the card details you currently have, select the preferred gift card you want to swap to, and enter your delivery email to receive your desired card.
+              Enter your card details, choose the card you want, and get it delivered by email.
             </p>
           </div>
 
-          {swapResult ? (
-            /* SWAP CONFIRMATION RECEIPT */
-            <div className="max-w-xl mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-lg space-y-6 animate-in fade-in zoom-in-95 duration-200">
-              <div className="text-center space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800">
-                  <CheckCircle2 className="w-6 h-6" />
+          {isProcessingSwap ? (
+            /* 14-SECOND SWAP PROCESSING PAGE */
+            <div
+              id="swap-processing-screen"
+              className="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10 shadow-lg text-center space-y-6 animate-in fade-in zoom-in-95 duration-200"
+            >
+              <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border-4 border-amber-100 dark:border-amber-950/60" />
+                <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-amber-500 border-r-emerald-500 animate-spin" />
+                <div className="flex flex-col items-center justify-center">
+                  <span className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">
+                    {processingSeconds > 0 ? `${processingSeconds}s` : '0s'}
+                  </span>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Processing Swap</span>
+                </span>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                  Swap Request Submitted
+                  {processingSeconds > 0
+                    ? 'Processing Your Card Swap...'
+                    : 'Finalizing Your Swap...'}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  We have received your card details. Once verified, your desired{' '}
+                  {processingSeconds > 9
+                    ? 'Encrypting and forwarding your card details securely...'
+                    : processingSeconds > 4
+                    ? 'Verifying card details and swap amount...'
+                    : `Preparing your ${effectiveTargetBrandName} card delivery to ${deliveryEmail.trim()}...`}
+                </p>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-1.5">
+                <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-emerald-500 transition-all duration-1000 ease-linear"
+                    style={{ width: `${Math.min(100, Math.round(((14 - processingSeconds) / 14) * 100))}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                  <span>{Math.min(100, Math.round(((14 - processingSeconds) / 14) * 100))}%</span>
+                  <span>
+                    {processingSeconds > 0
+                      ? `${processingSeconds} second${processingSeconds === 1 ? '' : 's'} remaining`
+                      : 'Completing...'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Swap summary pill */}
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                    {effectiveSourceBrandName}
+                    {cardAmount.trim() ? ` (${sourceCurrency} ${CURRENCY_SYMBOLS[sourceCurrency] || '$'}${cardAmount.trim()})` : ''}
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400 truncate text-right">
+                    {effectiveTargetBrandName}
+                    {(swapToAmount.trim() || cardAmount.trim())
+                      ? ` (${targetCurrency} ${CURRENCY_SYMBOLS[targetCurrency] || '$'}${swapToAmount.trim() || cardAmount.trim()})`
+                      : ''}
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Delivery Email: <strong className="text-slate-700 dark:text-slate-200">{deliveryEmail.trim()}</strong>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Please wait — do not close or refresh this page.</span>
+              </p>
+            </div>
+          ) : swapResult ? (
+            /* SWAP SUCCESSFUL CONFIRMATION RECEIPT */
+            <div
+              id="swap-success-screen"
+              className="max-w-xl mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-lg space-y-6 animate-in fade-in zoom-in-95 duration-200"
+            >
+              <div className="text-center space-y-2">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800 shadow-xs">
+                  <CheckCircle2 className="w-7 h-7" />
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    Successful
+                  </span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                  Swap Successful!
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  Your swap request has been submitted successfully. Your desired{' '}
                   <strong className="text-slate-800 dark:text-slate-200">{swapResult.swapToBrand}</strong>{' '}
                   card will be delivered to{' '}
                   <strong className="text-[#2563EB] dark:text-blue-400">{swapResult.deliveryEmail}</strong>.
@@ -649,6 +969,18 @@ export const SwapCard: React.FC = () => {
                   </span>
                 </div>
 
+                {swapResult.imagesCount > 0 && (
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                      <Camera className="w-3.5 h-3.5 text-blue-500" />
+                      Card Photos
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      {swapResult.imagesCount} photo{swapResult.imagesCount === 1 ? '' : 's'} attached
+                    </span>
+                  </div>
+                )}
+
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-blue-500" />
@@ -693,9 +1025,9 @@ export const SwapCard: React.FC = () => {
             </div>
           ) : (
             /* MAIN SWAP CARD FORM + LIVE SUMMARY */
-            <form onSubmit={handleSubmitSwap} className="flex flex-col lg:grid lg:grid-cols-12 gap-6 items-start">
-              {/* LIVE SUMMARY COLUMN - First on mobile for easy mobile view */}
-              <div className="order-first lg:order-last lg:col-span-5 lg:sticky lg:top-24 space-y-4 w-full">
+            <form onSubmit={handleSubmitSwap} className="flex flex-col lg:grid lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+              {/* LIVE SUMMARY COLUMN - Desktop sticky sidebar (mobile uses a slim summary bar near Submit) */}
+              <div className="hidden lg:block lg:order-last lg:col-span-5 lg:sticky lg:top-24 space-y-4 w-full">
                 <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -793,7 +1125,7 @@ export const SwapCard: React.FC = () => {
               </div>
 
               {/* LEFT / MAIN FORM COLUMN */}
-              <div className="order-last lg:order-first lg:col-span-7 space-y-5 w-full">
+              <div className="order-first lg:col-span-7 space-y-4 sm:space-y-5 w-full">
                 {apiError && (
                   <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs sm:text-sm text-red-700 dark:text-red-300 font-medium flex items-center gap-2.5">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
@@ -802,48 +1134,41 @@ export const SwapCard: React.FC = () => {
                 )}
 
                 {/* SECTION 1: CARD YOU HAVE */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0">
                         1
                       </span>
-                      <div>
-                        <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                          Card You Have
-                        </h2>
-                        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                          Choose your current card brand and enter its details
-                        </p>
-                      </div>
+                      <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                        Card You Have
+                      </h2>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsCustomSourceBrand(!isCustomSourceBrand);
-                        setFormErrors((prev) => ({
-                          ...prev,
-                          sourceBrand: undefined,
-                          code: undefined,
-                          pin: undefined,
-                          cvv: undefined,
-                          expiry: undefined,
-                        }));
-                      }}
-                      className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer shrink-0 ${
-                        isCustomSourceBrand
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      {isCustomSourceBrand ? 'Choose from List' : '+ Custom Brand'}
-                    </button>
+                    {isCustomSourceBrand && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomSourceBrand(false);
+                          setFormErrors((prev) => ({
+                            ...prev,
+                            sourceBrand: undefined,
+                            code: undefined,
+                            pin: undefined,
+                            cvv: undefined,
+                            expiry: undefined,
+                          }));
+                        }}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800 cursor-pointer shrink-0"
+                      >
+                        Choose from List
+                      </button>
+                    )}
                   </div>
 
                   {isCustomSourceBrand ? (
                     <div>
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                        Your Card Brand / Merchant Name
+                        Your Card Brand
                       </label>
                       <input
                         type="text"
@@ -857,58 +1182,43 @@ export const SwapCard: React.FC = () => {
                       />
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
-                      <div className="relative">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={sourceSearch}
-                          onChange={(e) => setSourceSearch(e.target.value)}
-                          placeholder="Filter the card you have (e.g. Apple, Steam, Visa)..."
-                          className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-48 overflow-y-auto pr-1">
-                        {filteredSourceBrands.map((brand) => {
-                          const isSelected = selectedSourceBrand?.id === brand.id;
-                          return (
-                            <button
-                              key={`src-${brand.id}`}
-                              type="button"
-                              onClick={() => {
-                                setSelectedSourceBrand(brand);
-                                setIsCustomSourceBrand(false);
-                                setFormErrors((p) => ({
-                                  ...p,
-                                  sourceBrand: undefined,
-                                  code: undefined,
-                                  pin: undefined,
-                                  cvv: undefined,
-                                  expiry: undefined,
-                                }));
-                              }}
-                              className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col items-center gap-1.5 ${
-                                isSelected
-                                  ? 'border-blue-600 bg-blue-50/80 dark:bg-blue-950/50 ring-2 ring-blue-500/30'
-                                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-700'
-                              }`}
-                            >
-                              <div className="w-full aspect-16/10 rounded-lg overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/70">
-                                <img
-                                  src={brand.image}
-                                  alt={brand.name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate w-full text-center">
-                                {brand.name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <div>
+                      <label htmlFor="swap-source-brand-trigger" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Card Brand
+                      </label>
+                      <CompactBrandDropdown
+                        triggerId="swap-source-brand-trigger"
+                        brands={filteredSourceBrands}
+                        selectedBrand={selectedSourceBrand}
+                        searchQuery={sourceSearch}
+                        onSearchChange={setSourceSearch}
+                        onSelectBrand={(brand) => {
+                          setSelectedSourceBrand(brand);
+                          setIsCustomSourceBrand(false);
+                          setFormErrors((p) => ({
+                            ...p,
+                            sourceBrand: undefined,
+                            code: undefined,
+                            pin: undefined,
+                            cvv: undefined,
+                            expiry: undefined,
+                          }));
+                        }}
+                        onSwitchToCustom={() => {
+                          setIsCustomSourceBrand(true);
+                          setFormErrors((p) => ({
+                            ...p,
+                            sourceBrand: undefined,
+                            code: undefined,
+                            pin: undefined,
+                            cvv: undefined,
+                            expiry: undefined,
+                          }));
+                        }}
+                        customOptionLabel="Other / Custom Brand"
+                        searchPlaceholder="Search card brand (e.g. Apple, Steam, Visa)..."
+                        accentColor="blue"
+                      />
                     </div>
                   )}
 
@@ -917,17 +1227,17 @@ export const SwapCard: React.FC = () => {
                   )}
 
                   {/* Currency & Card Amount */}
-                  <div className="space-y-2.5 pt-1">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-[105px_1fr] sm:grid-cols-2 gap-2.5 sm:gap-3">
                       <div>
                         <label htmlFor="swap-source-currency" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                          Card Currency
+                          Currency
                         </label>
                         <select
                           id="swap-source-currency"
                           value={sourceCurrency}
                           onChange={(e) => setSourceCurrency(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                          className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                         >
                           {CURRENCIES.map((cur) => (
                             <option key={cur} value={cur}>
@@ -939,7 +1249,7 @@ export const SwapCard: React.FC = () => {
 
                       <div>
                         <label htmlFor="swap-card-amount" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                          Card Value / Amount
+                          Card Amount
                         </label>
                         <div className="relative">
                           <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs sm:text-sm pointer-events-none">
@@ -949,17 +1259,19 @@ export const SwapCard: React.FC = () => {
                             id="swap-card-amount"
                             type="text"
                             inputMode="decimal"
-                            placeholder="Enter amount (e.g. 100.00)"
+                            placeholder="100.00"
                             value={cardAmount}
                             onChange={(e) => {
                               const val = sanitizeAmountInput(e.target.value);
                               setCardAmount(val);
-                              setSwapToAmount(val);
+                              if (!hasCustomTargetAmount) {
+                                setSwapToAmount(val);
+                              }
                               if (formErrors.amount) setFormErrors((p) => ({ ...p, amount: undefined }));
                             }}
                             className={`w-full ${
-                              (CURRENCY_SYMBOLS[sourceCurrency] || '$').length > 1 ? 'pl-12' : 'pl-8'
-                            } pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                              (CURRENCY_SYMBOLS[sourceCurrency] || '$').length > 1 ? 'pl-11' : 'pl-8'
+                            } pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                               formErrors.amount ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'
                             }`}
                           />
@@ -971,9 +1283,6 @@ export const SwapCard: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mr-1">
-                        Quick amount:
-                      </span>
                       {QUICK_AMOUNTS.map((amt) => {
                         const active = cardAmount === amt || cardAmount === `${amt}.00`;
                         return (
@@ -982,7 +1291,9 @@ export const SwapCard: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setCardAmount(amt);
-                              setSwapToAmount(amt);
+                              if (!hasCustomTargetAmount) {
+                                setSwapToAmount(amt);
+                              }
                               if (formErrors.amount) setFormErrors((p) => ({ ...p, amount: undefined }));
                             }}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
@@ -1049,7 +1360,7 @@ export const SwapCard: React.FC = () => {
                         setCardCode(e.target.value.toUpperCase());
                         if (formErrors.code) setFormErrors((p) => ({ ...p, code: undefined }));
                       }}
-                      className={`w-full px-4 py-3 font-mono uppercase rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-sm text-slate-900 dark:text-white tracking-wide focus:outline-none focus:ring-2 ${
+                      className={`w-full px-3.5 py-2.5 font-mono uppercase rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-sm text-slate-900 dark:text-white tracking-wide focus:outline-none focus:ring-2 ${
                         formErrors.code
                           ? 'border-red-500 focus:ring-red-500'
                           : normalizedEnteredCode.length > 0 && !liveCodeCheck.errors.code
@@ -1077,11 +1388,7 @@ export const SwapCard: React.FC = () => {
                       <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">
                         ✓ Format verified ({liveRule.codeRuleSummary})
                       </p>
-                    ) : (
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 font-medium">
-                        {activeRequirement.codeHelperText}
-                      </p>
-                    )}
+                    ) : null}
                   </div>
 
                   {/* Conditional PIN */}
@@ -1285,41 +1592,34 @@ export const SwapCard: React.FC = () => {
                 </div>
 
                 {/* SECTION 2: PREFERRED CARD TO SWAP TO */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0">
                         2
                       </span>
-                      <div>
-                        <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                          Preferred Card to Swap To
-                        </h2>
-                        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                          Select the gift card brand you want in return
-                        </p>
-                      </div>
+                      <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                        Preferred Card to Swap To
+                      </h2>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsCustomTargetBrand(!isCustomTargetBrand);
-                        setFormErrors((p) => ({ ...p, targetBrand: undefined }));
-                      }}
-                      className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer shrink-0 ${
-                        isCustomTargetBrand
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      {isCustomTargetBrand ? 'Choose from List' : '+ Other Desired Card'}
-                    </button>
+                    {isCustomTargetBrand && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomTargetBrand(false);
+                          setFormErrors((p) => ({ ...p, targetBrand: undefined }));
+                        }}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 cursor-pointer shrink-0"
+                      >
+                        Choose from List
+                      </button>
+                    )}
                   </div>
 
                   {isCustomTargetBrand ? (
                     <div>
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                        Desired Card Brand Name
+                        Preferred Card Brand
                       </label>
                       <input
                         type="text"
@@ -1333,51 +1633,29 @@ export const SwapCard: React.FC = () => {
                       />
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
-                      <div className="relative">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={targetSearch}
-                          onChange={(e) => setTargetSearch(e.target.value)}
-                          placeholder="Search preferred card (e.g. Amazon, PlayStation, Visa)..."
-                          className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-48 overflow-y-auto pr-1">
-                        {filteredTargetBrands.map((brand) => {
-                          const isSelected = selectedTargetBrand?.id === brand.id;
-                          return (
-                            <button
-                              key={`dst-${brand.id}`}
-                              type="button"
-                              onClick={() => {
-                                setSelectedTargetBrand(brand);
-                                setIsCustomTargetBrand(false);
-                                setFormErrors((p) => ({ ...p, targetBrand: undefined }));
-                              }}
-                              className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col items-center gap-1.5 ${
-                                isSelected
-                                  ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-500/30'
-                                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-700'
-                              }`}
-                            >
-                              <div className="w-full aspect-16/10 rounded-lg overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/70">
-                                <img
-                                  src={brand.image}
-                                  alt={brand.name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate w-full text-center">
-                                {brand.name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <div>
+                      <label htmlFor="swap-target-brand-trigger" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Preferred Card
+                      </label>
+                      <CompactBrandDropdown
+                        triggerId="swap-target-brand-trigger"
+                        brands={filteredTargetBrands}
+                        selectedBrand={selectedTargetBrand}
+                        searchQuery={targetSearch}
+                        onSearchChange={setTargetSearch}
+                        onSelectBrand={(brand) => {
+                          setSelectedTargetBrand(brand);
+                          setIsCustomTargetBrand(false);
+                          setFormErrors((p) => ({ ...p, targetBrand: undefined }));
+                        }}
+                        onSwitchToCustom={() => {
+                          setIsCustomTargetBrand(true);
+                          setFormErrors((p) => ({ ...p, targetBrand: undefined }));
+                        }}
+                        customOptionLabel="Other Desired Card"
+                        searchPlaceholder="Search preferred card (e.g. Amazon, PlayStation, Visa)..."
+                        accentColor="emerald"
+                      />
                     </div>
                   )}
 
@@ -1385,117 +1663,75 @@ export const SwapCard: React.FC = () => {
                     <p className="text-xs text-red-500 font-medium">{formErrors.targetBrand}</p>
                   )}
 
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label htmlFor="swap-target-currency" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                          Preferred Card Region / Currency
-                        </label>
-                        <select
-                          id="swap-target-currency"
-                          value={targetCurrency}
-                          onChange={(e) => setTargetCurrency(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                        >
-                          {CURRENCIES.map((cur) => (
-                            <option key={`tgt-${cur}`} value={cur}>
-                              {cur}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label htmlFor="swap-desired-amount" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                          Desired Card Amount
-                        </label>
-                        <div className="relative">
-                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs sm:text-sm pointer-events-none">
-                            {CURRENCY_SYMBOLS[targetCurrency] || '$'}
-                          </span>
-                          <input
-                            id="swap-desired-amount"
-                            type="text"
-                            inputMode="decimal"
-                            placeholder={
-                              cardAmount.trim()
-                                ? `Match ${cardAmount.trim()} or enter custom`
-                                : 'Enter desired amount (e.g. 100.00)'
-                            }
-                            value={swapToAmount}
-                            onChange={(e) => {
-                              setSwapToAmount(sanitizeAmountInput(e.target.value));
-                              if (formErrors.swapToAmount) {
-                                setFormErrors((p) => ({ ...p, swapToAmount: undefined }));
-                              }
-                            }}
-                            className={`w-full ${
-                              (CURRENCY_SYMBOLS[targetCurrency] || '$').length > 1 ? 'pl-12' : 'pl-8'
-                            } pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
-                              formErrors.swapToAmount ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'
-                            }`}
-                          />
-                        </div>
-                        {formErrors.swapToAmount ? (
-                          <p className="text-xs text-red-500 mt-1 font-medium">{formErrors.swapToAmount}</p>
-                        ) : (
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                            Type any custom denomination or leave blank to match your card value.
-                          </p>
-                        )}
-                      </div>
+                  <div className="grid grid-cols-[105px_1fr] sm:grid-cols-2 gap-2.5 sm:gap-3">
+                    <div>
+                      <label htmlFor="swap-target-currency" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Currency
+                      </label>
+                      <select
+                        id="swap-target-currency"
+                        value={targetCurrency}
+                        onChange={(e) => setTargetCurrency(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                      >
+                        {CURRENCIES.map((cur) => (
+                          <option key={`tgt-${cur}`} value={cur}>
+                            {cur}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mr-1">
-                        Quick desired:
-                      </span>
-                      {QUICK_AMOUNTS.map((amt) => {
-                        const active = swapToAmount === amt || swapToAmount === `${amt}.00`;
-                        return (
-                          <button
-                            key={`tgt-amt-${amt}`}
-                            type="button"
-                            onClick={() => {
-                              setSwapToAmount(amt);
-                              if (formErrors.swapToAmount) {
-                                setFormErrors((p) => ({ ...p, swapToAmount: undefined }));
-                              }
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                            }`}
-                          >
-                            {CURRENCY_SYMBOLS[targetCurrency] || '$'}
-                            {amt}
-                          </button>
-                        );
-                      })}
+                    <div>
+                      <label htmlFor="swap-desired-amount" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Swap To Amount
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs sm:text-sm pointer-events-none">
+                          {CURRENCY_SYMBOLS[targetCurrency] || '$'}
+                        </span>
+                        <input
+                          id="swap-desired-amount"
+                          type="text"
+                          inputMode="decimal"
+                          placeholder={cardAmount.trim() || 'Matches Card Amount'}
+                          value={swapToAmount}
+                          onChange={(e) => {
+                            const val = sanitizeAmountInput(e.target.value);
+                            setSwapToAmount(val);
+                            setHasCustomTargetAmount(val.trim() !== '' && val !== cardAmount);
+                            if (formErrors.swapToAmount) {
+                              setFormErrors((p) => ({ ...p, swapToAmount: undefined }));
+                            }
+                          }}
+                          className={`w-full ${
+                            (CURRENCY_SYMBOLS[targetCurrency] || '$').length > 1 ? 'pl-11' : 'pl-8'
+                          } pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                            formErrors.swapToAmount ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'
+                          }`}
+                        />
+                      </div>
+                      {formErrors.swapToAmount && (
+                        <p className="text-xs text-red-500 mt-1 font-medium">{formErrors.swapToAmount}</p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* SECTION 3: DELIVERY EMAIL */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <span className="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center shrink-0">
+                {/* SECTION 3: DELIVERY EMAIL & SUBMIT */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
+                  <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center shrink-0">
                       3
                     </span>
-                    <div>
-                      <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                        Where Should We Send Your Desired Card?
-                      </h2>
-                      <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                        Enter the email address for your swapped digital card delivery
-                      </p>
-                    </div>
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      Delivery Email
+                    </h2>
                   </div>
 
                   <div>
                     <label htmlFor="swap-delivery-email" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                      Delivery Email Address *
+                      Send {effectiveTargetBrandName} Card To *
                     </label>
                     <div className="relative">
                       <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1509,39 +1745,61 @@ export const SwapCard: React.FC = () => {
                           setDeliveryEmail(e.target.value);
                           if (formErrors.email) setFormErrors((p) => ({ ...p, email: undefined }));
                         }}
-                        className={`w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                           formErrors.email ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'
                         }`}
                       />
                     </div>
-                    {formErrors.email ? (
+                    {formErrors.email && (
                       <p className="text-xs text-red-500 mt-1 font-medium">{formErrors.email}</p>
-                    ) : (
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                        Your preferred {effectiveTargetBrandName} gift card code will be delivered to this email.
-                      </p>
                     )}
                   </div>
 
-                  <div>
-                    <label htmlFor="swap-note-input" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                      Optional Note (Denomination / Instructions)
-                    </label>
-                    <input
-                      id="swap-note-input"
-                      type="text"
-                      placeholder="Optional: e.g. Send as two $50 codes or US region"
-                      value={swapNote}
-                      onChange={(e) => setSwapNote(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                  {showOptionalNote || swapNote.trim() ? (
+                    <div>
+                      <label htmlFor="swap-note-input" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Optional Note
+                      </label>
+                      <input
+                        id="swap-note-input"
+                        type="text"
+                        placeholder="e.g. Send as two $50 codes or US region"
+                        value={swapNote}
+                        onChange={(e) => setSwapNote(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowOptionalNote(true)}
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add a note (optional)</span>
+                    </button>
+                  )}
+
+                  {/* Slim mobile summary strip right above submit */}
+                  <div className="lg:hidden rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                      {effectiveSourceBrandName}
+                      {cardAmount.trim() ? ` ${CURRENCY_SYMBOLS[sourceCurrency] || '$'}${cardAmount.trim()}` : ''}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 truncate text-right">
+                      {effectiveTargetBrandName}
+                      {(swapToAmount.trim() || cardAmount.trim())
+                        ? ` ${CURRENCY_SYMBOLS[targetCurrency] || '$'}${swapToAmount.trim() || cardAmount.trim()}`
+                        : ''}
+                    </span>
                   </div>
 
                   <button
                     id="btn-submit-swap-card"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 px-5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md shadow-red-600/20 transition-all cursor-pointer active:scale-[0.99]"
+                    className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 hover:from-amber-700 hover:via-amber-600 hover:to-yellow-700 disabled:opacity-60 text-white font-['Space_Grotesk',sans-serif] font-bold tracking-wide text-sm sm:text-base flex items-center justify-center gap-2 shadow-md shadow-amber-600/25 transition-all cursor-pointer active:scale-[0.99] [text-shadow:0_1px_1px_rgba(120,53,15,0.35)]"
                   >
                     {isSubmitting ? (
                       <>
@@ -1551,7 +1809,7 @@ export const SwapCard: React.FC = () => {
                     ) : (
                       <>
                         <ArrowLeftRight className="w-4 h-4" />
-                        <span>Swap Card</span>
+                        <span>Swap Card Now</span>
                         <ArrowRight className="w-4 h-4" />
                       </>
                     )}
@@ -1559,7 +1817,7 @@ export const SwapCard: React.FC = () => {
 
                   <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                     <Lock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>256-bit SSL encrypted card details & instant delivery tracking</span>
+                    <span>256-bit SSL encrypted</span>
                   </div>
                 </div>
               </div>

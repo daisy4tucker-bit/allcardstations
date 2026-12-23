@@ -16,10 +16,14 @@ export async function getOrCreateConversation(
   next: NextFunction
 ): Promise<void> {
   try {
-    const visitorId = req.body.visitorId || req.query.visitorId || req.headers['x-visitor-id'] || `vis_${Date.now()}`;
+    const rawVisitorId = req.body?.visitorId || req.query?.visitorId || req.headers['x-visitor-id'];
+    const visitorId =
+      typeof rawVisitorId === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(rawVisitorId.trim())
+        ? rawVisitorId.trim()
+        : `vis_${Date.now()}`;
     const userId = req.user ? req.user.userId : null;
     const syncTelegram = req.query.sync === '1' || req.query.sync === 'true' || req.body?.sync === true;
-    const conversation = await supportService.getOrCreateSupportConversation(visitorId as string, userId, {
+    const conversation = await supportService.getOrCreateSupportConversation(visitorId, userId, {
       syncTelegram,
     });
     res.status(200).json({
@@ -53,7 +57,13 @@ export async function sendMessage(
       return;
     }
 
-    const type = senderType || (req.user && (req.user.role === 'SUPPORT_AGENT' || req.user.role === 'ADMIN') ? SenderType.SUPPORT_AGENT : SenderType.CUSTOMER);
+    const isAuthorizedAgent =
+      req.user && (req.user.role === 'SUPPORT_AGENT' || req.user.role === 'ADMIN');
+    const type = isAuthorizedAgent && senderType === SenderType.SUPPORT_AGENT
+      ? SenderType.SUPPORT_AGENT
+      : isAuthorizedAgent && !senderType
+      ? SenderType.SUPPORT_AGENT
+      : SenderType.CUSTOMER;
     const resolvedEmail = visitorEmail || req.user?.email || undefined;
     if (resolvedEmail && isDisposableOrProbeEmail(resolvedEmail)) {
       recordAttackStrike(clientIp);
@@ -272,11 +282,11 @@ export async function submitContactInquiry(
         receivedAt,
         estimatedResponseTime: 'Under 15 minutes',
         inquiry: {
-          fullName: fullName.trim(),
+          fullName: sanitizePlainText(fullName, 100),
           email: email.trim().toLowerCase(),
-          subject: subject.trim(),
-          category: category || 'General Support',
-          orderNumber: orderNumber ? orderNumber.trim() : null,
+          subject: sanitizePlainText(subject, 120),
+          category: sanitizePlainText(category, 60) || 'General Support',
+          orderNumber: orderNumber ? sanitizePlainText(orderNumber, 64) : null,
         },
       },
     });

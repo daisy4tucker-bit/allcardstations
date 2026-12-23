@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import apiRouter from '../backend/src/routes/index.js';
 import { errorHandler } from '../backend/src/middleware/errorHandler.js';
+import { blockSuspiciousProbePaths } from '../backend/src/utils/securityGuard.js';
 
 const app = express();
 
@@ -9,11 +10,14 @@ app.set('trust proxy', 1);
 app.use((_req, res, next) => {
   res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('X-Download-Options', 'noopen');
   next();
 });
+app.use(blockSuspiciousProbePaths);
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ limit: '15mb', extended: true }));
 

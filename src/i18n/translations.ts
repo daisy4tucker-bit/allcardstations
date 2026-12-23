@@ -76,7 +76,7 @@ export const EN_STRINGS = {
   'hero.option3': 'Option 3',
   'hero.swapTitle': 'Swap Card',
   'hero.swapDesc': 'Trade your existing gift card for another brand. Enter your card details, choose the desired card you want, and get it delivered to your email.',
-  'hero.swapBtn': 'Swap Card',
+  'hero.swapBtn': 'Swap Card Now',
   'hero.tagAnyBrand': 'Any Brand',
   'hero.tagPickDesired': 'Pick Desired Card',
   'hero.tagEmailDelivery': 'Email Delivery',

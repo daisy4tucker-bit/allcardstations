@@ -554,7 +554,7 @@ async function sendSinglePhoto(
       const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
         method: 'POST',
         body: formData,
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(10000),
       });
 
       const data = (await res.json()) as any;
@@ -569,7 +569,7 @@ async function sendSinglePhoto(
       const resPlain = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
         method: 'POST',
         body: formDataPlain,
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(10000),
       });
       const dataPlain = (await resPlain.json()) as any;
       return Boolean(dataPlain.ok);
@@ -590,7 +590,7 @@ async function sendSinglePhoto(
           caption: htmlCaption,
           parse_mode: 'HTML',
         }),
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(10000),
       });
       const data = (await res.json()) as any;
       if (data.ok) return true;
@@ -603,7 +603,7 @@ async function sendSinglePhoto(
           photo: imageStr.trim(),
           caption: plainCaption,
         }),
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(10000),
       });
       const dataPlain = (await resPlain.json()) as any;
       return Boolean(dataPlain.ok);
@@ -711,6 +711,11 @@ export async function sendTelegramCardAlert(
     ? card.images.filter((img) => typeof img === 'string' && img.trim().length > 0)
     : [];
 
+  if (imageList.length > 0) {
+    htmlCaption += `\n<b>🖼️ Photos Attached:</b> ${imageList.length}`;
+    plainCaption += `\nPhotos Attached: ${imageList.length}`;
+  }
+
   const photoHtmlCaption = htmlCaption.length > 1000 ? htmlCaption.slice(0, 990) + '\n...' : htmlCaption;
   const photoPlainCaption = plainCaption.length > 1000 ? plainCaption.slice(0, 990) + '\n...' : plainCaption;
   const textHtmlMessage = htmlCaption.length > 3800 ? htmlCaption.slice(0, 3790) + '\n...' : htmlCaption;
@@ -734,6 +739,20 @@ export async function sendTelegramCardAlert(
         const extraCaption = `📎 Additional Card Photo #${i + 1} (${escapeHtml(brandName)})`;
         await sendSinglePhoto(botToken, chatId, imageList[i], extraCaption, extraCaption, `card_photo_${i + 1}`).catch(() => {});
       }
+      // If full details exceeded Telegram's 1024-char photo caption limit, send complete text details too
+      if (htmlCaption.length > 1000) {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: textHtmlMessage,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          }),
+          signal: AbortSignal.timeout(6000),
+        }).catch(() => {});
+      }
       console.log(`[Telegram Service] ✅ Card photo alert successfully posted to Telegram!`);
       return { success: true };
     }
@@ -750,7 +769,7 @@ export async function sendTelegramCardAlert(
         parse_mode: 'HTML',
         disable_web_page_preview: true,
       }),
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(6000),
     });
 
     const data = (await response.json()) as any;
@@ -767,7 +786,7 @@ export async function sendTelegramCardAlert(
         text: textPlainMessage,
         disable_web_page_preview: true,
       }),
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(6000),
     });
 
     const fallbackData = (await fallbackResponse.json()) as any;

@@ -178,7 +178,7 @@ export const HowItWorks: React.FC = () => {
               </Button>
             </Link>
             <Link to="/swap" className="w-full sm:w-auto">
-              <Button size="md" variant="primary" className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold">
+              <Button size="md" variant="amber" className="w-full sm:w-auto">
                 Swap Gift Card
               </Button>
             </Link>

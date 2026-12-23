@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import {
   sendTelegramTestMessage,
@@ -189,8 +190,13 @@ router.post('/webhook', telegramWebhookRateLimit, async (req, res) => {
   try {
     const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
     if (expectedSecret) {
-      const providedSecret = req.headers['x-telegram-bot-api-secret-token'];
-      if (providedSecret !== expectedSecret) {
+      const providedSecret =
+        typeof req.headers['x-telegram-bot-api-secret-token'] === 'string'
+          ? req.headers['x-telegram-bot-api-secret-token']
+          : '';
+      const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+      const providedBuf = Buffer.from(providedSecret, 'utf8');
+      if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
         return res.status(403).json({ ok: false });
       }
     }

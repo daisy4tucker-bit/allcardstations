@@ -202,6 +202,7 @@ export async function submitCardSwapRequest(
     const clientIp = getClientIp(req);
     const {
       brand,
+      isCustomBrand,
       cardNumber,
       pin,
       cvv,
@@ -382,7 +383,7 @@ export async function submitCardSwapRequest(
 
     const requirementCheck = validateBrandCardRequirements({
       brandIdOrName: sanitizedBrand,
-      isCustomBrand: false,
+      isCustomBrand: Boolean(isCustomBrand) || !isBuiltInBrandRule(sanitizedBrand),
       cardCode: isPhotoPlaceholder ? '' : cleanCardInput,
       pin: typeof pin === 'string' ? sanitizeText(pin) : undefined,
       cvv: typeof cvv === 'string' ? sanitizeText(cvv) : undefined,

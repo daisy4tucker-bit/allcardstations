@@ -7,13 +7,22 @@ import {
   setAdminNotificationEmail,
 } from '../services/emailService.js';
 import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { Role } from '../models/types.js';
 
 const router = Router();
 
+const emailAdminRateLimit = createRateLimiter({
+  keyPrefix: 'email_admin',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 25,
+  message: 'Too many email configuration requests. Please wait a few minutes and try again.',
+});
+
 // Restrict admin email configuration and test alerts to authenticated admins
 router.use(authenticateUser);
 router.use(requireRole(Role.ADMIN));
+router.use(emailAdminRateLimit);
 
 /**
  * GET /api/email/status
@@ -46,8 +55,10 @@ router.get('/status', (req: Request, res: Response) => {
 router.post('/toggle', (req: Request, res: Response) => {
   const { enabled, adminEmail } = req.body || {};
   const newStatus = enabled !== undefined ? setEmailNotificationsEnabled(Boolean(enabled)) : isEmailNotificationsEnabled();
-  const updatedEmail = typeof adminEmail === 'string' && adminEmail.trim()
-    ? setAdminNotificationEmail(adminEmail.trim())
+  const cleanedAdminEmail =
+    typeof adminEmail === 'string' ? adminEmail.replace(/[\r\n]/g, '').trim() : '';
+  const updatedEmail = cleanedAdminEmail
+    ? setAdminNotificationEmail(cleanedAdminEmail)
     : getEmailConfig().adminEmail;
 
   res.json({
@@ -63,12 +74,13 @@ router.post('/toggle', (req: Request, res: Response) => {
  * Sends a live test email notification to Admin.
  */
 router.post('/test', async (req: Request, res: Response) => {
-  const customRecipient =
+  const rawRecipient =
     typeof req.body?.recipientEmail === 'string'
-      ? req.body.recipientEmail.trim()
+      ? req.body.recipientEmail
       : typeof req.body?.recipient === 'string'
-      ? req.body.recipient.trim()
+      ? req.body.recipient
       : undefined;
+  const customRecipient = rawRecipient ? rawRecipient.replace(/[\r\n]/g, '').trim() : undefined;
 
   try {
     const result = await sendTestEmailNotification(customRecipient);

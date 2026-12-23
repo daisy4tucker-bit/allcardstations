@@ -175,21 +175,21 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
                 <span>{t('card.checkCardStatus')}</span>
               </Link>
 
-              {/* Center Intersection Point: Red Swap Card Button with Beep Effect */}
+              {/* Center Intersection Point: Warm Amber/Gold Swap Card Now Button with Beep Effect */}
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-full bg-red-500/60 animate-ping pointer-events-none"
+                  className="absolute inset-0 rounded-full bg-amber-400/65 animate-ping pointer-events-none"
                 />
                 <Link
                   to="/swap"
                   id="ticker-swap-card-intersection-btn"
                   onClick={playSwapBeep}
-                  className="relative inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-[11px] sm:text-xs border-2 border-white dark:border-slate-900 shadow-lg shadow-red-600/35 transition-all cursor-pointer whitespace-nowrap"
+                  className="relative inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 hover:from-amber-700 hover:via-amber-600 hover:to-yellow-700 active:scale-95 text-white font-['Space_Grotesk',sans-serif] font-bold tracking-wide text-[11px] sm:text-xs border-2 border-white dark:border-slate-900 shadow-lg shadow-amber-600/35 transition-all cursor-pointer whitespace-nowrap [text-shadow:0_1px_1px_rgba(120,53,15,0.35)]"
                 >
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-85" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-green-400 border-2 border-red-600 shadow-[0_0_6px_rgba(220,38,38,0.65)]" />
                   </span>
                   <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-white" />
                   <span>{t('hero.swapBtn')}</span>
@@ -276,17 +276,17 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
               <div className="relative inline-flex">
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-full bg-red-500/55 animate-ping pointer-events-none"
+                  className="absolute inset-0 rounded-full bg-amber-400/60 animate-ping pointer-events-none"
                 />
                 <Link
                   to="/swap"
                   id="ticker-swap-card-btn"
                   onClick={playSwapBeep}
-                  className="relative inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-red-600/30 hover:shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                  className="relative inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 hover:from-amber-700 hover:via-amber-600 hover:to-yellow-700 active:scale-95 text-white font-['Space_Grotesk',sans-serif] font-bold tracking-wide text-xs shadow-md shadow-amber-600/30 hover:shadow-lg transition-all cursor-pointer whitespace-nowrap [text-shadow:0_1px_1px_rgba(120,53,15,0.35)]"
                 >
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-85" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-green-400 border-2 border-red-600 shadow-[0_0_6px_rgba(220,38,38,0.65)]" />
                   </span>
                   <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-white" />
                   <span>{t('hero.swapBtn')}</span>
@@ -312,7 +312,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
         {/* Stream event */}
         <div className="w-full flex items-center gap-2 overflow-hidden">
           <div className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
-            <Activity className="w-3 h-3 text-red-500 animate-pulse" />
+            <Activity className="w-3 h-3 text-amber-500 animate-pulse" />
             <span className="hidden sm:inline">Stream:</span>
           </div>
 
@@ -327,7 +327,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
                   PURCHASED
                 </span>
               ) : currentEvent.type === 'swapped' ? (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-300 font-bold text-[10px] shrink-0">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/50 font-bold text-[10px] shrink-0">
                   <span>SWAPPED</span>
                   <ArrowRight className="w-2.5 h-2.5" />
                   <span className="truncate max-w-[110px]">{currentEvent.swapTarget}</span>

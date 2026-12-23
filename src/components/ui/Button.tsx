@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'white';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'white' | 'amber';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -37,6 +37,7 @@ export const Button: React.FC<ButtonProps> = ({
     ghost: 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 focus:ring-slate-400 font-bold',
     danger: 'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500 shadow-xs font-bold',
     white: 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 focus:ring-[#2563EB] shadow-xs font-bold',
+    amber: "bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 hover:from-amber-700 hover:via-amber-600 hover:to-yellow-700 text-white focus:ring-amber-500 shadow-xs shadow-amber-600/25 font-['Space_Grotesk',sans-serif] font-bold tracking-wide [text-shadow:0_1px_1px_rgba(120,53,15,0.35)]",
   };
 
   return (

@@ -14,6 +14,7 @@ if (
   process.env.DATABASE_URL = 'file:./dev.db';
 }
 import express from 'express';
+import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -26,20 +27,32 @@ import { prisma } from './backend/src/database/prisma.js';
 import { initRealtimeSupportWebSocket, getActiveSupportSocketCount } from './backend/src/services/realtimeSupportWs.js';
 import { syncTelegramSupportReplies } from './backend/src/services/telegramSupportBridge.js';
 import { GIFT_CARDS } from './src/data/brands.js';
+import {
+  blockSuspiciousProbePaths,
+  isAllowedHostHeader,
+  sanitizeRedirectPath,
+} from './backend/src/utils/securityGuard.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function startServer() {
-  // Run database migrations and seeding on boot
+  // Run database migrations and seeding on boot (fast-path if already initialized)
   try {
     await runMigrations();
-    await seedDatabase();
+    const [userCount, cardCount] = await Promise.all([
+      prisma.user.count().catch(() => 0),
+      prisma.giftCard.count().catch(() => 0),
+    ]);
+    if (userCount === 0 || cardCount === 0 || process.env.ADMIN_PASSWORD || process.env.SUPPORT_PASSWORD) {
+      await seedDatabase();
+    }
   } catch (err) {
     console.error('Database migration/seed warning on boot:', err);
   }
 
   const app = express();
+  const httpServer = http.createServer(app);
   const PORT = 3000;
 
   app.disable('x-powered-by');
@@ -57,34 +70,39 @@ async function startServer() {
     
     // Optional SEO canonical redirect: only active when explicitly enabled via ENFORCE_CANONICAL_DOMAIN=true
     if (process.env.ENFORCE_CANONICAL_DOMAIN === 'true' && host.includes('onrender.com')) {
-      return res.redirect(301, `https://allcardstatus.com${req.originalUrl || req.url}`);
+      return res.redirect(301, `https://allcardstatus.com${sanitizeRedirectPath(req.originalUrl || req.url)}`);
     }
 
-    // Check proto header from reverse proxy or load balancer
+    // Check proto header from reverse proxy or load balancer (validate Host to prevent open redirect / host poisoning)
     const proto = req.headers['x-forwarded-proto'];
     if (process.env.NODE_ENV === 'production' && proto && proto !== 'https') {
-      const targetHost = host || 'allcardstatus.com';
-      return res.redirect(301, `https://${targetHost}${req.url}`);
+      const targetHost = isAllowedHostHeader(host) ? host : 'allcardstatus.com';
+      return res.redirect(301, `https://${targetHost}${sanitizeRedirectPath(req.url)}`);
     }
     next();
   });
 
-  // Strict SSL & Transport Security Headers
+  // Strict SSL & Transport Security Headers (allow preview embedding in AI Studio iframe)
   app.use((req, res, next) => {
     // HSTS (HTTP Strict Transport Security) - enforce HTTPS for 2 years + subdomains + preload
     res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     // Prevent MIME-sniffing
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    // Prevent clickjacking
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     // Cross-site scripting filter
     res.setHeader('X-XSS-Protection', '1; mode=block');
     // Referrer policy
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     // Feature permissions policy
     res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    // Additional non-breaking hardening headers
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('X-Download-Options', 'noopen');
     next();
   });
+
+  // Block exploit probes, dotfiles (.env/.git), traversal, and known vulnerability scanners early
+  app.use(blockSuspiciousProbePaths);
 
   // JSON request body parser (capped at 15mb to guard against payload floods while allowing card photos)
   app.use(express.json({ limit: '15mb' }));
@@ -190,12 +208,16 @@ async function startServer() {
     if (process.env.APP_URL) {
       return process.env.APP_URL.replace(/\/+$/, '');
     }
-    const host = ((req.headers['x-forwarded-host'] as string) || req.headers.host || 'allcardstatus.com').toLowerCase();
-    if (host === 'allcardstatus.com' || host === 'www.allcardstatus.com') {
+    const rawHost = ((req.headers['x-forwarded-host'] as string) || req.headers.host || 'allcardstatus.com')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (!isAllowedHostHeader(rawHost) || rawHost === 'allcardstatus.com' || rawHost === 'www.allcardstatus.com') {
       return 'https://allcardstatus.com';
     }
-    const proto = (req.headers['x-forwarded-proto'] as string) || (req.secure ? 'https' : 'http');
-    return `${proto}://${host}`;
+    const rawProto = (req.headers['x-forwarded-proto'] as string) || (req.secure ? 'https' : 'http');
+    const proto = rawProto === 'http' ? 'http' : 'https';
+    return `${proto}://${rawHost}`;
   };
 
   interface PageMeta {
@@ -334,7 +356,12 @@ async function startServer() {
   // Inject metadata into raw index.html
   const injectMeta = (html: string, meta: PageMeta): string => {
     const escapeAttr = (str: string) =>
-      str.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 
     let result = html;
     result = result.replace(/<title>.*?<\/title>/i, `<title>${escapeAttr(meta.title)}</title>`);
@@ -399,8 +426,14 @@ async function startServer() {
 
   // Vite middleware for development & static file serving for production
   if (process.env.NODE_ENV !== 'production') {
+    const disableHmr = process.env.DISABLE_HMR === 'true' || Boolean(process.env.CONTROL_PLANE_PORT);
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: disableHmr ? false : { server: httpServer },
+        ws: disableHmr ? false : undefined,
+        watch: disableHmr ? { ignored: ['**/*'] } : {},
+      },
       appType: 'spa',
     });
 
@@ -451,7 +484,14 @@ async function startServer() {
   // Global fallback error handler
   app.use(errorHandler);
 
-  const httpServer = app.listen(PORT, '0.0.0.0', () => {
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    console.error('HTTP server error:', err);
+    if (err.code === 'EADDRINUSE') {
+      process.exit(1);
+    }
+  });
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 AllCardStatus Full-Stack Server running at http://localhost:${PORT}`);
   });
 
@@ -467,6 +507,10 @@ async function startServer() {
     }, 2500);
   }
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Promise Rejection:', reason);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);

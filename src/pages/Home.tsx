@@ -287,11 +287,11 @@ export const Home: React.FC = () => {
             <div className="rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all">
               <div className="space-y-3 sm:space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0 shadow-2xs">
+                  <div className="w-11 h-11 rounded-xl sm:rounded-2xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 shadow-2xs">
                     <ArrowLeftRight className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
                   <div>
-                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 font-mono">{t('hero.option2')}</span>
+                    <span className="inline-block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 font-mono">{t('hero.option2')}</span>
                     <h2 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-white leading-snug">{t('hero.swapTitle')}</h2>
                   </div>
                 </div>
@@ -300,7 +300,7 @@ export const Home: React.FC = () => {
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {[t('hero.tagAnyBrand'), t('hero.tagPickDesired'), t('hero.tagEmailDelivery'), t('hero.tagInstant')].map((tag) => (
-                    <span key={tag} className="text-xs px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-medium">
+                    <span key={tag} className="text-xs px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-medium">
                       {tag}
                     </span>
                   ))}
@@ -311,11 +311,11 @@ export const Home: React.FC = () => {
                 <Link
                   to="/swap"
                   id="hero-swap-card-btn"
-                  className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs shadow-red-600/25 hover:shadow-md"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 hover:from-amber-700 hover:via-amber-600 hover:to-yellow-700 active:scale-[0.99] text-white font-['Space_Grotesk',sans-serif] font-bold tracking-wide text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs shadow-amber-600/25 hover:shadow-md [text-shadow:0_1px_1px_rgba(120,53,15,0.35)]"
                 >
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-85" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-green-400 border-2 border-red-600 shadow-[0_0_6px_rgba(220,38,38,0.65)]" />
                   </span>
                   <ArrowLeftRight className="w-4 h-4" />
                   <span>{t('hero.swapBtn')}</span>
@@ -744,7 +744,7 @@ export const Home: React.FC = () => {
                 </Button>
               </Link>
               <Link to="/swap" className="w-full sm:w-auto">
-                <Button size="md" variant="primary" className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold" leftIcon={<ArrowLeftRight className="w-4 h-4" />}>
+                <Button size="md" variant="amber" className="w-full sm:w-auto" leftIcon={<ArrowLeftRight className="w-4 h-4" />}>
                   {t('hero.swapBtn')}
                 </Button>
               </Link>
@@ -908,7 +908,7 @@ export const Home: React.FC = () => {
               <Link
                 key={pair.label}
                 to={`/swap?from=${pair.from}&to=${pair.to}`}
-                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-300 border border-red-200/70 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50/90 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
               >
                 {pair.label}
               </Link>
@@ -937,7 +937,7 @@ export const Home: React.FC = () => {
                 </Button>
               </Link>
               <Link to="/swap" className="w-full sm:w-auto">
-                <Button size="md" variant="primary" className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold shadow-md" leftIcon={<ArrowLeftRight className="w-4 h-4" />}>
+                <Button size="md" variant="amber" className="w-full sm:w-auto shadow-md" leftIcon={<ArrowLeftRight className="w-4 h-4" />}>
                   {t('hero.swapBtn')}
                 </Button>
               </Link>

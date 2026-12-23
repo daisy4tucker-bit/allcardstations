@@ -14,10 +14,24 @@ import orderRoutes from './orderRoutes.js';
 import localeRoutes from './localeRoutes.js';
 import visitorRoutes from './visitorRoutes.js';
 import { blockScannerProbes } from '../utils/securityGuard.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 
 const apiRouter = Router();
 
+const globalApiRateLimit = createRateLimiter({
+  keyPrefix: 'global_api',
+  windowMs: 60 * 1000,
+  maxRequests: 180,
+  message: 'Too many requests detected. Please slow down and try again shortly.',
+});
+
 apiRouter.use(blockScannerProbes);
+apiRouter.use((req, res, next) => {
+  if (req.path === '/health' || req.path.startsWith('/telegram/webhook')) {
+    return next();
+  }
+  return globalApiRateLimit(req, res, next);
+});
 
 apiRouter.use('/auth', authRoutes);
 apiRouter.use('/users', userRoutes);

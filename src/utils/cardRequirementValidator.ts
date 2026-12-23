@@ -451,9 +451,9 @@ export function resolveCardRequirementRule(
   return {
     brandKey: isCustomBrand ? 'custom' : slugCandidate || 'generic',
     displayName: raw || 'Gift Card',
-    minLength: 8,
-    maxLength: 32,
-    codeRuleSummary: '8 to 32 alphanumeric characters',
+    minLength: isCustomBrand ? 4 : 8,
+    maxLength: 36,
+    codeRuleSummary: isCustomBrand ? '4 to 36 characters' : '8 to 36 alphanumeric characters',
     pinRequired: false,
     cvvRequired: false,
     expiryRequired: false,
@@ -496,11 +496,11 @@ export function validateBrandCardRequirements(params: {
   if (!isPhotoOnly) {
     if (!rawCode) {
       errors.code = `Please enter the ${rule.displayName} code (${rule.codeRuleSummary}) or attach card photos.`;
-    } else if (/[^A-Z0-9\s-]/.test(rawCode.toUpperCase())) {
+    } else if (!isCustomBrand && /[^A-Z0-9\s-]/.test(rawCode.toUpperCase())) {
       errors.code = `${rule.displayName} code can only contain letters, numbers, spaces, or dashes.`;
     } else if (rule.numericOnly && !/^\d+$/.test(cleanCode)) {
       errors.code = `${rule.displayName} card number must contain numbers only (${rule.codeRuleSummary}).`;
-    } else if (!/^[A-Z0-9]+$/.test(cleanCode)) {
+    } else if (!isCustomBrand && !/^[A-Z0-9]+$/.test(cleanCode)) {
       errors.code = `${rule.displayName} code must contain only valid letters and numbers.`;
     } else {
       if (rule.requiredPrefixes && rule.requiredPrefixes.length > 0) {
