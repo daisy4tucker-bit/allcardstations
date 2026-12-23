@@ -18,7 +18,6 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import apiRouter from './backend/src/routes/index.js';
 import { errorHandler } from './backend/src/middleware/errorHandler.js';
 import { runMigrations } from './backend/src/database/migrate.js';
@@ -426,6 +425,7 @@ async function startServer() {
 
   // Vite middleware for development & static file serving for production
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const disableHmr = process.env.DISABLE_HMR === 'true' || Boolean(process.env.CONTROL_PLANE_PORT);
     const vite = await createViteServer({
       server: {
