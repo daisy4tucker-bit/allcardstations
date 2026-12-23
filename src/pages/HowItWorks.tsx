@@ -172,7 +172,7 @@ export const HowItWorks: React.FC = () => {
           </p>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3">
-            <Link to="/gift-cards" className="w-full sm:w-auto">
+            <Link to="/buy" className="w-full sm:w-auto">
               <Button size="md" variant="primary" className="w-full sm:w-auto bg-indigo-500 hover:bg-indigo-600" rightIcon={<ArrowRight className="w-4 h-4" />}>
                 Browse Gift Cards
               </Button>

@@ -235,8 +235,9 @@ async function startServer() {
       url: `${baseUrl}${pathname === '/' ? '/' : pathname}`,
     };
 
-    if (pathname.startsWith('/gift-cards/')) {
-      const slug = pathname.replace('/gift-cards/', '').split('/')[0].split('?')[0];
+    if (pathname.startsWith('/gift-cards/') || pathname.startsWith('/buy/')) {
+      const prefix = pathname.startsWith('/buy/') ? '/buy/' : '/gift-cards/';
+      const slug = pathname.replace(prefix, '').split('/')[0].split('?')[0];
       if (slug) {
         const localCard = GIFT_CARDS.find((c) => c.slug === slug);
         if (localCard) {
@@ -271,12 +272,12 @@ async function startServer() {
           // Fallback to default
         }
       }
-    } else if (pathname === '/gift-cards') {
+    } else if (pathname === '/gift-cards' || pathname === '/buy') {
       return {
         title: 'Buy Digital Gift Cards – Instant Delivery | AllCardStatus',
         description: 'Shop official digital gift cards for Apple, Amazon, Steam, PlayStation, Xbox, Visa & 20+ global brands with instant email delivery and secure checkout.',
         image: `${baseUrl}/og-image.png`,
-        url: `${baseUrl}/gift-cards`,
+        url: `${baseUrl}${pathname}`,
       };
     } else if (pathname === '/swap') {
       return {
@@ -285,7 +286,7 @@ async function startServer() {
         image: `${baseUrl}/og-image.png`,
         url: `${baseUrl}/swap`,
       };
-    } else if (pathname === '/validate' || pathname === '/verify') {
+    } else if (pathname === '/validate' || pathname === '/verify' || pathname === '/check') {
       const cardQuery = typeof query?.card === 'string' ? query.card.trim() : '';
       const matchedBrand = cardQuery
         ? GIFT_CARDS.find((c) => c.slug.toLowerCase() === cardQuery.toLowerCase())

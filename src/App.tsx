@@ -53,6 +53,8 @@ export default function App() {
               <div className="flex-1 flex flex-col">
                 <Routes>
                   <Route path="/" element={<Home />} />
+                  <Route path="/buy" element={<GiftCards />} />
+                  <Route path="/buy/:slug" element={<GiftCardDetails />} />
                   <Route path="/gift-cards" element={<GiftCards />} />
                   <Route path="/gift-cards/:slug" element={<GiftCardDetails />} />
                   <Route path="/validate" element={<ValidateCard />} />

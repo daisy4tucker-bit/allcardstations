@@ -272,7 +272,7 @@ export const Home: React.FC = () => {
 
               <div className="pt-4 sm:pt-5 mt-4 sm:mt-5 border-t border-slate-100 dark:border-slate-800">
                 <Link
-                  to="/gift-cards"
+                  to="/buy"
                   id="hero-buy-gift-card-btn"
                   className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
                 >
@@ -350,7 +350,7 @@ export const Home: React.FC = () => {
 
               <div className="pt-4 sm:pt-5 mt-4 sm:mt-5 border-t border-slate-100 dark:border-slate-800">
                 <Link
-                  to="/validate"
+                  to="/check"
                   id="hero-validate-card-btn"
                   className="w-full min-h-[44px] py-3 px-4 rounded-xl sm:rounded-2xl border-2 border-[#2563EB] dark:border-blue-500 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 active:scale-[0.99] text-[#2563EB] dark:text-blue-400 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs hover:shadow-md"
                 >
@@ -673,7 +673,7 @@ export const Home: React.FC = () => {
               </p>
             </div>
 
-            <Link to="/gift-cards" className="shrink-0">
+            <Link to="/buy" className="shrink-0">
               <Button variant="outline" size="sm" rightIcon={<ChevronRight className="w-3.5 h-3.5" />}>
                 {t('catalog.viewAll')}
               </Button>
@@ -710,7 +710,7 @@ export const Home: React.FC = () => {
           </div>
 
           <div className="mt-6 sm:mt-8 text-center">
-            <Link to="/gift-cards">
+            <Link to="/buy">
               <Button size="md" variant="primary" rightIcon={<ArrowRight className="w-4 h-4" />}>
                 {t('catalog.exploreFull')} ({GIFT_CARDS.length})
               </Button>
@@ -738,7 +738,7 @@ export const Home: React.FC = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-2.5 shrink-0 w-full lg:w-auto">
-              <Link to="/validate" className="w-full sm:w-auto">
+              <Link to="/check" className="w-full sm:w-auto">
                 <Button size="md" variant="primary" className="w-full sm:w-auto bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold" leftIcon={<ShieldCheck className="w-4 h-4" />}>
                   {t('card.checkCardStatus')}
                 </Button>
@@ -931,7 +931,7 @@ export const Home: React.FC = () => {
               {t('cta.subtitle')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3">
-              <Link to="/gift-cards" className="w-full sm:w-auto">
+              <Link to="/buy" className="w-full sm:w-auto">
                 <Button size="md" variant="primary" className="w-full sm:w-auto bg-white hover:bg-slate-100 text-[#1E293B] font-extrabold shadow-md border border-slate-200">
                   {t('cta.browseMarketplace')}
                 </Button>
@@ -941,7 +941,7 @@ export const Home: React.FC = () => {
                   {t('hero.swapBtn')}
                 </Button>
               </Link>
-              <Link to="/validate" className="w-full sm:w-auto">
+              <Link to="/check" className="w-full sm:w-auto">
                 <Button size="md" variant="outline" className="w-full sm:w-auto bg-[#1D4ED8] hover:bg-blue-700 text-white border-blue-300/40 font-bold">
                   {t('cta.checkValidity')}
                 </Button>

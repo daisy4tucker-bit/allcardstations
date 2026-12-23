@@ -157,7 +157,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
 
               {/* Bottom-Left: Buy Gift Card */}
               <Link
-                to="/gift-cards"
+                to="/buy"
                 id="ticker-buy-gift-card-mobile-btn"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
               >
@@ -167,7 +167,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
 
               {/* Bottom-Right: Check Card Status */}
               <Link
-                to="/validate"
+                to="/check"
                 id="ticker-validate-card-mobile-btn"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
               >
@@ -265,7 +265,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
           {showButtons && (
             <div className="flex items-center gap-2.5 shrink-0">
               <Link
-                to="/gift-cards"
+                to="/buy"
                 id="ticker-buy-gift-card-btn"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
               >
@@ -294,7 +294,7 @@ export const LiveActivityTicker: React.FC<LiveActivityTickerProps> = ({
               </div>
 
               <Link
-                to="/validate"
+                to="/check"
                 id="ticker-validate-card-btn"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
               >
