@@ -132,15 +132,13 @@ function getEnvTelegramCredentials(): { botToken: string; chatId: string } {
   const rawToken =
     process.env.TELEGRAM_BOT_TOKEN ||
     process.env.TELEGRAM_TOKEN ||
-    process.env.BOT_TOKEN ||
-    process.env.VITE_TELEGRAM_BOT_TOKEN;
+    process.env.BOT_TOKEN;
 
   const rawChatId =
     process.env.TELEGRAM_CHAT_ID ||
     process.env.TELEGRAM_CHANNEL_ID ||
     process.env.TELEGRAM_GROUP_ID ||
-    process.env.CHAT_ID ||
-    process.env.VITE_TELEGRAM_CHAT_ID;
+    process.env.CHAT_ID;
 
   const normalized = normalizeTelegramPair(rawToken, rawChatId);
   return {
@@ -215,16 +213,6 @@ export async function resolveTelegramConfig(): Promise<{
   source: 'env' | 'database' | 'none';
   botUsername?: string;
 }> {
-  const dbCreds = await loadSavedConfigFromDb();
-  if (dbCreds?.botToken && dbCreds?.chatId) {
-    return {
-      botToken: cleanBotToken(dbCreds.botToken),
-      chatId: cleanChatId(dbCreds.chatId),
-      source: 'database',
-      botUsername: dbCreds.botUsername,
-    };
-  }
-
   const rawEnvToken = process.env.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_TOKEN || process.env.BOT_TOKEN;
   const rawEnvChatId = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_CHANNEL_ID || process.env.CHAT_ID;
   const normalizedEnv = normalizeTelegramPair(rawEnvToken, rawEnvChatId);
@@ -234,6 +222,16 @@ export async function resolveTelegramConfig(): Promise<{
       botToken: normalizedEnv.botToken,
       chatId: normalizedEnv.chatId,
       source: 'env',
+    };
+  }
+
+  const dbCreds = await loadSavedConfigFromDb();
+  if (dbCreds?.botToken && dbCreds?.chatId) {
+    return {
+      botToken: cleanBotToken(dbCreds.botToken),
+      chatId: normalizedEnv.chatId || cleanChatId(dbCreds.chatId),
+      source: 'database',
+      botUsername: dbCreds.botUsername,
     };
   }
 
