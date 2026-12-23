@@ -195,11 +195,54 @@ export const GiftCards: React.FC = () => {
           "name": "Digital Gift Card Marketplace Catalog",
           "url": "https://allcardstatus.com/gift-cards",
           "description": "Browse and buy verified digital gift cards online with instant email delivery.",
-          "hasPart": GIFT_CARDS.map((c) => ({
-            "@type": "Product",
-            "name": `${c.name} Gift Card`,
-            "url": `https://allcardstatus.com/gift-cards/${c.slug}`
-          }))
+          "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": GIFT_CARDS.length,
+            "itemListElement": GIFT_CARDS.map((c, index) => {
+              const denoms = Array.isArray(c.availableDenominations) && c.availableDenominations.length > 0
+                ? c.availableDenominations
+                : [c.startingPrice || 25, 500];
+              const lowPrice = Math.min(...denoms);
+              const highPrice = Math.max(...denoms);
+              const absoluteImage = c.image
+                ? (c.image.startsWith('http') ? c.image : `https://allcardstatus.com${c.image.startsWith('/') ? c.image : `/${c.image}`}`)
+                : 'https://allcardstatus.com/og-image.png';
+              const productUrl = `https://allcardstatus.com/gift-cards/${c.slug}`;
+              return {
+                "@type": "ListItem",
+                "position": index + 1,
+                "item": {
+                  "@type": "Product",
+                  "name": `${c.name} Gift Card`,
+                  "url": productUrl,
+                  "image": [absoluteImage],
+                  "description": c.description || `Buy official ${c.name} digital gift card with instant email delivery and secure checkout.`,
+                  "sku": `ACS-${(c.id || c.slug || c.name).toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
+                  "category": c.category,
+                  "brand": {
+                    "@type": "Brand",
+                    "name": c.name
+                  },
+                  "offers": {
+                    "@type": "AggregateOffer",
+                    "url": productUrl,
+                    "priceCurrency": c.currency || "USD",
+                    "lowPrice": lowPrice.toFixed(2),
+                    "highPrice": highPrice.toFixed(2),
+                    "offerCount": denoms.length,
+                    "availability": c.available !== false ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                    "itemCondition": "https://schema.org/NewCondition",
+                    "priceValidUntil": "2027-12-31",
+                    "seller": {
+                      "@type": "Organization",
+                      "name": "AllCardStatus",
+                      "url": "https://allcardstatus.com"
+                    }
+                  }
+                }
+              };
+            })
+          }
         }}
       />
       {/* Top Real-time Progress Bar */}
