@@ -9,7 +9,7 @@ const router = Router();
 const authRateLimit = createRateLimiter({
   keyPrefix: 'auth',
   windowMs: 15 * 60 * 1000,
-  maxRequests: 30,
+  maxRequests: 15,
   message: 'Too many authentication attempts. Please wait a few minutes and try again.',
 });
 

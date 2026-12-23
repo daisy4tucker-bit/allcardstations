@@ -1,8 +1,25 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { JWTPayload } from '../models/types.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'allcardstatus_super_secret_jwt_key_phase2_dev';
-const LEGACY_SECRETS = ['allcardvault_super_secret_jwt_key_phase2_dev', 'allcardstation_super_secret_jwt_key_phase2_dev'];
+const COMPROMISED_DEV_SECRETS = new Set([
+  'allcardstatus_super_secret_jwt_key_phase2_dev',
+  'allcardvault_super_secret_jwt_key_phase2_dev',
+  'allcardstation_super_secret_jwt_key_phase2_dev',
+]);
+
+const envJwtSecret = process.env.JWT_SECRET?.trim();
+const JWT_SECRET =
+  envJwtSecret && !COMPROMISED_DEV_SECRETS.has(envJwtSecret)
+    ? envJwtSecret
+    : crypto.randomBytes(32).toString('hex');
+
+if (!envJwtSecret || COMPROMISED_DEV_SECRETS.has(envJwtSecret)) {
+  console.warn(
+    '[Security] JWT_SECRET is missing or matches a deprecated default; using ephemeral random signing secret for this runtime.'
+  );
+}
+
 const JWT_EXPIRES_IN = '7d';
 
 export function generateToken(payload: JWTPayload): string {
@@ -17,18 +34,5 @@ export function verifyToken(token: string): JWTPayload {
     throw new Error('Invalid token.');
   }
 
-  try {
-    return jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JWTPayload;
-  } catch (err) {
-    for (const legacy of LEGACY_SECRETS) {
-      if (JWT_SECRET !== legacy) {
-        try {
-          return jwt.verify(token, legacy, { algorithms: ['HS256'] }) as JWTPayload;
-        } catch {
-          // continue
-        }
-      }
-    }
-    throw err;
-  }
+  return jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JWTPayload;
 }

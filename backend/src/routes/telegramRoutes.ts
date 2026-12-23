@@ -9,13 +9,30 @@ import {
 } from '../services/telegramService.js';
 import { processTelegramSupportUpdate } from '../services/telegramSupportBridge.js';
 import * as validationService from '../services/validationService.js';
-import { authenticateUser, requireRole } from '../middleware/authMiddleware.js';
+import { authenticateUser, requireRole, AuthenticatedRequest } from '../middleware/authMiddleware.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
+import { logAdminAccess } from '../services/diagnosticService.js';
+import { getClientIp } from '../utils/securityGuard.js';
 import { Role } from '../models/types.js';
 
 const router = Router();
 
-// GET /api/telegram/status - Check whether Telegram bot is configured via env or Admin DB settings
-router.get('/status', async (_req, res) => {
+const telegramAdminRateLimit = createRateLimiter({
+  keyPrefix: 'telegram_admin',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 25,
+  message: 'Too many Telegram configuration requests. Please wait a few minutes and try again.',
+});
+
+const telegramWebhookRateLimit = createRateLimiter({
+  keyPrefix: 'telegram_webhook',
+  windowMs: 60 * 1000,
+  maxRequests: 120,
+  message: 'Webhook rate limit exceeded.',
+});
+
+// GET /api/telegram/status - Check whether Telegram bot is configured via env or Admin DB settings (Admin only)
+router.get('/status', authenticateUser, requireRole(Role.ADMIN), async (_req, res) => {
   try {
     const status = await getTelegramConfigStatus();
     res.json({
@@ -32,9 +49,19 @@ router.get('/status', async (_req, res) => {
 });
 
 // POST /api/telegram/detect-chat - Discover recent Telegram Chat IDs for a Bot Token (Admin only)
-router.post('/detect-chat', authenticateUser, requireRole(Role.ADMIN), async (req, res) => {
+router.post('/detect-chat', authenticateUser, requireRole(Role.ADMIN), telegramAdminRateLimit, async (req: AuthenticatedRequest, res) => {
   const { botToken } = req.body || {};
   const result = await detectTelegramChatIds(botToken);
+  logAdminAccess({
+    userId: req.user?.userId,
+    email: req.user?.email,
+    role: req.user?.role,
+    ip: getClientIp(req),
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'Unknown',
+    action: 'TELEGRAM_DETECT_CHAT',
+    status: result.success ? 'SUCCESS' : 'UNAUTHORIZED',
+    details: result.message,
+  });
   res.status(result.success ? 200 : 400).json({
     status: result.success ? 'ok' : 'error',
     chats: result.chats,
@@ -44,9 +71,20 @@ router.post('/detect-chat', authenticateUser, requireRole(Role.ADMIN), async (re
 });
 
 // POST /api/telegram/config - Verify, send confirmation, and save Bot Token + Chat ID (Admin only)
-router.post('/config', authenticateUser, requireRole(Role.ADMIN), async (req, res) => {
+router.post('/config', authenticateUser, requireRole(Role.ADMIN), telegramAdminRateLimit, async (req: AuthenticatedRequest, res) => {
   const { botToken, chatId } = req.body || {};
   const result = await saveTelegramConfig(botToken, chatId);
+
+  logAdminAccess({
+    userId: req.user?.userId,
+    email: req.user?.email,
+    role: req.user?.role,
+    ip: getClientIp(req),
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'Unknown',
+    action: 'TELEGRAM_CONFIG_SAVE',
+    status: result.success ? 'SUCCESS' : 'UNAUTHORIZED',
+    details: result.message,
+  });
 
   if (result.success) {
     const status = await getTelegramConfigStatus();
@@ -65,9 +103,19 @@ router.post('/config', authenticateUser, requireRole(Role.ADMIN), async (req, re
 });
 
 // DELETE /api/telegram/config - Disconnect saved Admin DB Telegram config (Admin only)
-router.delete('/config', authenticateUser, requireRole(Role.ADMIN), async (_req, res) => {
+router.delete('/config', authenticateUser, requireRole(Role.ADMIN), telegramAdminRateLimit, async (req: AuthenticatedRequest, res) => {
   const result = await clearTelegramConfig();
   const status = await getTelegramConfigStatus();
+  logAdminAccess({
+    userId: req.user?.userId,
+    email: req.user?.email,
+    role: req.user?.role,
+    ip: getClientIp(req),
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'Unknown',
+    action: 'TELEGRAM_CONFIG_CLEAR',
+    status: 'SUCCESS',
+    details: result.message,
+  });
   res.json({
     status: 'ok',
     message: result.message,
@@ -76,9 +124,20 @@ router.delete('/config', authenticateUser, requireRole(Role.ADMIN), async (_req,
 });
 
 // POST /api/telegram/test - Send a test alert to Telegram (Admin only)
-router.post('/test', authenticateUser, requireRole(Role.ADMIN), async (req, res) => {
+router.post('/test', authenticateUser, requireRole(Role.ADMIN), telegramAdminRateLimit, async (req: AuthenticatedRequest, res) => {
   const { botToken, chatId } = req.body || {};
   const result = await sendTelegramTestMessage(botToken, chatId);
+
+  logAdminAccess({
+    userId: req.user?.userId,
+    email: req.user?.email,
+    role: req.user?.role,
+    ip: getClientIp(req),
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'Unknown',
+    action: 'TELEGRAM_TEST_MESSAGE',
+    status: result.success ? 'SUCCESS' : 'UNAUTHORIZED',
+    details: result.message,
+  });
 
   if (result.success) {
     res.json({ status: 'ok', message: result.message });
@@ -87,10 +146,10 @@ router.post('/test', authenticateUser, requireRole(Role.ADMIN), async (req, res)
   }
 });
 
-// POST /api/telegram/push-cards - Push selected or all stored cards to Telegram (Admin only)
-router.post('/push-cards', authenticateUser, requireRole(Role.ADMIN), async (req, res) => {
+// POST /api/telegram/push-cards - Push selected or all stored cards strictly to the configured Telegram bot/chat (Admin only)
+router.post('/push-cards', authenticateUser, requireRole(Role.ADMIN), telegramAdminRateLimit, async (req: AuthenticatedRequest, res) => {
   try {
-    const { ids, botToken, chatId } = req.body || {};
+    const { ids } = req.body || {};
     const allCards = await validationService.getAdminValidations();
 
     const idFilter = Array.isArray(ids) && ids.length > 0 ? new Set(ids.map(String)) : null;
@@ -98,7 +157,18 @@ router.post('/push-cards', authenticateUser, requireRole(Role.ADMIN), async (req
       ? allCards.filter((c) => idFilter.has(String(c.id)))
       : allCards;
 
-    const result = await sendTelegramCardsBatch(cardsToPush, botToken, chatId);
+    // Never accept destination overrides in push-cards so stored card records only route to the verified saved bot/chat
+    const result = await sendTelegramCardsBatch(cardsToPush);
+    logAdminAccess({
+      userId: req.user?.userId,
+      email: req.user?.email,
+      role: req.user?.role,
+      ip: getClientIp(req),
+      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'Unknown',
+      action: 'TELEGRAM_PUSH_CARDS',
+      status: result.success ? 'SUCCESS' : 'UNAUTHORIZED',
+      details: result.message,
+    });
     res.status(result.success ? 200 : 400).json({
       status: result.success ? 'ok' : 'error',
       ...result,
@@ -115,7 +185,7 @@ router.post('/push-cards', authenticateUser, requireRole(Role.ADMIN), async (req
 });
 
 // POST /api/telegram/webhook - Receive real-time Telegram replies for Customer Service live chat
-router.post('/webhook', async (req, res) => {
+router.post('/webhook', telegramWebhookRateLimit, async (req, res) => {
   try {
     const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
     if (expectedSecret) {

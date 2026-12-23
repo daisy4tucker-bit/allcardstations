@@ -87,6 +87,8 @@ const THREAT_PATTERNS: RegExp[] = [
   /\b(?:cb\.allcardstatus|allcardstatus-probe|burpcollaborator|interact\.sh|interactsh|oastify\.com|oast\.pro|oast\.live|oast\.site|oast\.online|canarytokens|dnslog\.cn|webhook\.site)\b/i,
   /\.invalid(?:[/?#:\s'"]|$)/i,
   /\b(?:enum_probe|xssprobe|0xselftest|selftest\d+|i32166_inject|foreignemail|foreign_userId|randuserId)\b/i,
+  /0x[0-9a-f]*(?:deadbeef|cafebabe|baadf00d|deadcode|feedface|badbeef|selftest)/i,
+  /(?:deadbeef|cafebabe|baadf00d|deadcode|feedface|badbeef|zzrandom|random\d+ctrl)/i,
   /(?:union\s+(?:all\s+)?select|waitfor\s+delay|pg_sleep\s*\(|sleep\s*\(\s*\d+\s*\)|benchmark\s*\(|xp_cmdshell|information_schema)/i,
   /(?:'\s*(?:or|and)\s*['"]?\d+['"]?\s*=\s*['"]?\d+|--\s*$|;\s*drop\s+table)/i,
 ];
@@ -132,7 +134,24 @@ const RESERVED_OWNER_EMAILS = new Set([
   'daisy4tucker@gmail.com',
   'admin@allcardstatus.com',
   'support@allcardstatus.com',
+  'admin@allcardstation.com',
+  'support@allcardstation.com',
   'admin@allcardvault.com',
+  'support@allcardvault.com',
+]);
+
+const RESERVED_INTERNAL_DOMAINS = /@(?:allcardstatus|allcardstation|allcardvault)\.com$/i;
+const RESERVED_LOCAL_PARTS = new Set([
+  'admin',
+  'administrator',
+  'root',
+  'system',
+  'support',
+  'security',
+  'postmaster',
+  'webmaster',
+  'hostmaster',
+  'noreply',
 ]);
 
 export function isReservedAdminOrOwnerEmail(email: unknown): boolean {
@@ -140,8 +159,9 @@ export function isReservedAdminOrOwnerEmail(email: unknown): boolean {
   const clean = email.trim().toLowerCase();
   if (!clean) return false;
   if (RESERVED_OWNER_EMAILS.has(clean)) return true;
+  if (RESERVED_INTERNAL_DOMAINS.test(clean)) return true;
   const local = clean.split('@')[0] || '';
-  return local === 'admin' || local === 'administrator' || local === 'root' || local === 'system';
+  return RESERVED_LOCAL_PARTS.has(local);
 }
 
 const KEYBOARD_SMASH_CODES = new Set([
@@ -164,7 +184,9 @@ export function isDummyOrKeyboardSmashCode(code: unknown): boolean {
   if (KEYBOARD_SMASH_CODES.has(normalized)) return true;
   // Detect 10+ identical repeated characters (e.g. AAAAAAAAAAAAAA or 00000000000000)
   if (/^(.)\1{9,}$/.test(normalized)) return true;
-  if (/^(?:PROBE|XSSTEST|SELFTEST|ENUM_)/i.test(normalized)) return true;
+  if (/^(?:PROBE|XSSTEST|SELFTEST|ENUM_|ZZRANDOM|TESTCARD)/i.test(normalized)) return true;
+  if (/^(?:[A-Z]{0,4}RANDOM\d+(?:CTRL|TEST|PROBE)?)$/i.test(normalized)) return true;
+  if (/(?:DEADBEEF|CAFEBABE|BAADF00D|DEADCODE|FEEDFACE|BADBEEF|SELFTEST)/i.test(normalized)) return true;
   return false;
 }
 

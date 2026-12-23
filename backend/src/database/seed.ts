@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import { prisma } from './prisma.js';
 import { hashPassword } from '../utils/password.js';
 
@@ -217,10 +218,26 @@ export async function seedDatabase() {
     }
     console.log(`✅ Seeded ${giftCards.length} gift cards.`);
 
-    // 3. Seed Users
-    const adminPassHash = await hashPassword('Cardadmin100!');
-    const agentPassHash = await hashPassword('SupportSecure123!');
-    const customerPassHash = await hashPassword('Password123!');
+    // 3. Seed Users (never hardcode default credentials or overwrite existing user passwords without explicit env config)
+    const envAdminPassword = process.env.ADMIN_PASSWORD?.trim();
+    const envSupportPassword = process.env.SUPPORT_PASSWORD?.trim();
+    const envCustomerPassword = process.env.DEMO_CUSTOMER_PASSWORD?.trim();
+
+    const adminPassHash = await hashPassword(
+      envAdminPassword && envAdminPassword.length >= 8
+        ? envAdminPassword
+        : crypto.randomBytes(24).toString('hex')
+    );
+    const agentPassHash = await hashPassword(
+      envSupportPassword && envSupportPassword.length >= 8
+        ? envSupportPassword
+        : crypto.randomBytes(24).toString('hex')
+    );
+    const customerPassHash = await hashPassword(
+      envCustomerPassword && envCustomerPassword.length >= 8
+        ? envCustomerPassword
+        : crypto.randomBytes(24).toString('hex')
+    );
 
     const usersToSeed = [
       {
@@ -229,6 +246,7 @@ export async function seedDatabase() {
         lastName: 'Administrator',
         email: 'admin@allcardstatus.com',
         passwordHash: adminPassHash,
+        shouldSyncPassword: Boolean(envAdminPassword && envAdminPassword.length >= 8),
         role: 'ADMIN' as const,
         phone: '+1 (555) 019-2831',
         country: 'United States',
@@ -240,6 +258,7 @@ export async function seedDatabase() {
         lastName: 'Connor (Support Lead)',
         email: 'support@allcardstatus.com',
         passwordHash: agentPassHash,
+        shouldSyncPassword: Boolean(envSupportPassword && envSupportPassword.length >= 8),
         role: 'SUPPORT_AGENT' as const,
         phone: '+1 (555) 302-8921',
         country: 'United Kingdom',
@@ -251,6 +270,7 @@ export async function seedDatabase() {
         lastName: 'Tucker',
         email: 'daisy4tucker@gmail.com',
         passwordHash: adminPassHash,
+        shouldSyncPassword: Boolean(envAdminPassword && envAdminPassword.length >= 8),
         role: 'ADMIN' as const,
         phone: '+1 (555) 849-1029',
         country: 'United States',
@@ -262,6 +282,7 @@ export async function seedDatabase() {
         lastName: 'Morgan',
         email: 'alex.morgan@example.com',
         passwordHash: customerPassHash,
+        shouldSyncPassword: Boolean(envCustomerPassword && envCustomerPassword.length >= 8),
         role: 'CUSTOMER' as const,
         phone: '+1 (555) 439-0182',
         country: 'Canada',
@@ -281,7 +302,7 @@ export async function seedDatabase() {
             firstName: u.firstName,
             lastName: u.lastName,
             email: u.email,
-            passwordHash: u.passwordHash,
+            ...(u.shouldSyncPassword ? { passwordHash: u.passwordHash } : {}),
             role: u.role,
             updatedAt: new Date(),
           },
@@ -292,7 +313,7 @@ export async function seedDatabase() {
           data: {
             firstName: u.firstName,
             lastName: u.lastName,
-            passwordHash: u.passwordHash,
+            ...(u.shouldSyncPassword ? { passwordHash: u.passwordHash } : {}),
             role: u.role,
             updatedAt: new Date(),
           },
@@ -310,22 +331,27 @@ export async function seedDatabase() {
         });
       }
 
-      await prisma.profile.upsert({
-        where: { userId: user.id },
-        update: {
-          phone: u.phone,
-          country: u.country,
-          preferences: u.preferences,
-          updatedAt: new Date(),
-        },
-        create: {
-          id: `prof-${user.id}`,
-          userId: user.id,
-          phone: u.phone,
-          country: u.country,
-          preferences: u.preferences,
-        },
-      });
+      const existingProfile = await prisma.profile.findUnique({ where: { userId: user.id } });
+      if (!existingProfile) {
+        await prisma.profile.create({
+          data: {
+            id: `prof-${user.id}`,
+            userId: user.id,
+            phone: u.phone,
+            country: u.country,
+            preferences: u.preferences,
+          },
+        });
+      } else {
+        await prisma.profile.update({
+          where: { userId: user.id },
+          data: {
+            phone: u.phone,
+            country: u.country,
+            updatedAt: new Date(),
+          },
+        });
+      }
     }
     console.log(`✅ Seeded ${usersToSeed.length} user accounts with profiles.`);
 

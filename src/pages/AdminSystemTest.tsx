@@ -74,8 +74,14 @@ export const AdminSystemTest: React.FC = () => {
   const isAdmin = isAuthenticated && (user?.role === 'ADMIN' || user?.email?.toLowerCase() === 'daisy4tucker@gmail.com');
 
   const refreshTelegramStatus = useCallback(() => {
-    fetch('/api/telegram/status')
-      .then((res) => res.json())
+    const token =
+      localStorage.getItem('allcardstatus_token') ||
+      localStorage.getItem('allcardvault_token') ||
+      localStorage.getItem('allcardstation_token');
+    fetch('/api/telegram/status', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((res) => (res.ok ? res.json() : { isConfigured: false }))
       .then((data) => setTelegramConfigured(Boolean(data?.isConfigured)))
       .catch(() => setTelegramConfigured(false));
   }, []);

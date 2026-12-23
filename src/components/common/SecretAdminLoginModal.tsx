@@ -97,10 +97,8 @@ export const SecretAdminLoginModal: React.FC = () => {
     setError(null);
 
     const adminEmails = [
-      'admin@allcardstatus.com',
       'daisy4tucker@gmail.com',
-      'admin@allcardvault.com',
-      'admin@allcardstation.com',
+      'admin@allcardstatus.com',
     ];
 
     let authenticated = false;

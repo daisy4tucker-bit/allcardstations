@@ -4,6 +4,20 @@ import { getAllOrders } from './orderService.js';
 import { getAuditLogs, AdminAccessLogEntry } from './diagnosticService.js';
 import { getAllVisitors, VisitorRecord } from './visitorService.js';
 
+function sanitizeProfilePreferences(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && 'telegramConfig' in parsed) {
+      const { telegramConfig: _omitted, ...safeRest } = parsed;
+      return JSON.stringify(safeRest);
+    }
+    return raw;
+  } catch {
+    return raw;
+  }
+}
+
 export interface AdminUserData {
   id: string;
   firstName: string;
@@ -299,7 +313,7 @@ export async function getAdminDataBrowser(): Promise<AdminDataBrowserPayload> {
           phone: u.profile.phone,
           country: u.profile.country,
           avatar: u.profile.avatar,
-          preferences: u.profile.preferences,
+          preferences: sanitizeProfilePreferences(u.profile.preferences),
           createdAt: u.profile.createdAt,
         }
       : null,

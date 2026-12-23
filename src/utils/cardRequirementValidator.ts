@@ -421,6 +421,17 @@ const BRAND_ALIASES: Record<string, string> = {
   roblox: 'roblox',
 };
 
+export function isBuiltInBrandRule(brandIdOrName: string): boolean {
+  const raw = (brandIdOrName || '').trim();
+  const normalized = raw.toLowerCase();
+  const slugCandidate = normalized.replace(/['’]/g, '').replace(/\s+/g, '-');
+  const mappedKey =
+    BRAND_ALIASES[normalized] ||
+    BRAND_ALIASES[slugCandidate] ||
+    (BRAND_RULES[normalized] ? normalized : BRAND_RULES[slugCandidate] ? slugCandidate : '');
+  return Boolean(mappedKey && BRAND_RULES[mappedKey]);
+}
+
 export function resolveCardRequirementRule(
   brandIdOrName: string,
   isCustomBrand: boolean = false

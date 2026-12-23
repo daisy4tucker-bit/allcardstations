@@ -90,7 +90,11 @@ router.post('/payment-proof', optionalAuth, orderSubmitRateLimit, async (req: Re
     }
 
     const cleanTxHash = typeof txHash === 'string' ? sanitizePlainText(txHash, 200) : undefined;
-    if (cleanTxHash && (isDummyOrKeyboardSmashCode(cleanTxHash) || /selftest|probe/i.test(cleanTxHash))) {
+    if (
+      cleanTxHash &&
+      (isDummyOrKeyboardSmashCode(cleanTxHash) ||
+        /(?:selftest|probe|deadbeef|cafebabe|baadf00d|deadcode|feedface|badbeef)/i.test(cleanTxHash))
+    ) {
       recordAttackStrike(clientIp);
       return res.status(400).json({
         success: false,

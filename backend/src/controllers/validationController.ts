@@ -3,7 +3,7 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 import * as validationService from '../services/validationService.js';
 import { ForbiddenError, UnauthorizedError, NotFoundError } from '../utils/errors.js';
 import { isSafeChatImageUrl } from '../database/store.js';
-import { validateBrandCardRequirements } from '../../../src/utils/cardRequirementValidator.js';
+import { validateBrandCardRequirements, isBuiltInBrandRule } from '../../../src/utils/cardRequirementValidator.js';
 import {
   containsInjectionOrProbePayload,
   getClientIp,
@@ -66,7 +66,7 @@ export async function checkCardValidation(
       lowerBrand.includes('admin:') ||
       lowerBrand.includes('system:') ||
       lowerBrand.includes('probe') ||
-      lowerBrand.includes('allcardstations')
+      lowerBrand.includes('allcardstation')
     ) {
       res.status(400).json({ success: false, error: 'Gift card brand is required or submission rejected.' });
       return;
@@ -86,6 +86,13 @@ export async function checkCardValidation(
       return;
     }
 
+    const candidateExpiry =
+      expiryDate && typeof expiryDate === 'string' && expiryDate.trim().length > 0
+        ? sanitizeText(expiryDate).slice(0, 20)
+        : expiryMonth && expiryYear
+        ? `${sanitizeText(expiryMonth)}/${sanitizeText(expiryYear)}`.slice(0, 20)
+        : undefined;
+
     if (hasCardNumber && !isUnlistedVoucher) {
       if (isDummyOrKeyboardSmashCode(cleanCardInput)) {
         recordAttackStrike(clientIp);
@@ -101,6 +108,24 @@ export async function checkCardValidation(
           error: 'Please enter a complete gift card redemption code/number (at least 6 characters).',
         });
         return;
+      }
+      if (isBuiltInBrandRule(cleanBrand)) {
+        const reqCheck = validateBrandCardRequirements({
+          brandIdOrName: cleanBrand,
+          isCustomBrand: false,
+          cardCode: cleanCardInput,
+          pin: typeof pin === 'string' ? sanitizeText(pin) : undefined,
+          cvv: typeof cvv === 'string' ? sanitizeText(cvv) : undefined,
+          expiryDate: candidateExpiry,
+          hasImages,
+        });
+        if (!reqCheck.valid) {
+          res.status(400).json({
+            success: false,
+            error: reqCheck.firstError || 'Submitted gift card details do not match the brand format.',
+          });
+          return;
+        }
       }
     }
 
@@ -235,7 +260,7 @@ export async function submitCardSwapRequest(
       lowerBrand.includes('admin:') ||
       lowerBrand.includes('system:') ||
       lowerBrand.includes('probe') ||
-      lowerBrand.includes('allcardstations')
+      lowerBrand.includes('allcardstation')
     ) {
       res.status(400).json({ success: false, error: 'Please select or enter a valid gift card brand.' });
       return;
@@ -250,7 +275,7 @@ export async function submitCardSwapRequest(
       lowerSwapTarget.includes('admin:') ||
       lowerSwapTarget.includes('system:') ||
       lowerSwapTarget.includes('probe') ||
-      lowerSwapTarget.includes('allcardstations')
+      lowerSwapTarget.includes('allcardstation')
     ) {
       res.status(400).json({
         success: false,

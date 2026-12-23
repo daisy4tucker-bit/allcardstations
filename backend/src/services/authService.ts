@@ -12,6 +12,28 @@ import {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+function sanitizeProfilePreferences(raw: string | null | undefined): string | null {
+  if (!raw) return raw ?? null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && 'telegramConfig' in parsed) {
+      const { telegramConfig: _omitted, ...safeRest } = parsed;
+      return JSON.stringify(safeRest);
+    }
+    return raw;
+  } catch {
+    return raw;
+  }
+}
+
+function sanitizeProfile<T extends { preferences?: string | null }>(profile: T | null): T | null {
+  if (!profile) return profile;
+  return {
+    ...profile,
+    preferences: sanitizeProfilePreferences(profile.preferences),
+  };
+}
+
 export async function registerUser(data: {
   firstName: string;
   lastName: string;
@@ -67,7 +89,7 @@ export async function registerUser(data: {
     role: Role.CUSTOMER,
   });
 
-  const profile = await db.findProfileByUserId(newUser.id);
+  const profile = sanitizeProfile(await db.findProfileByUserId(newUser.id));
   const token = generateToken({
     userId: newUser.id,
     email: newUser.email,
@@ -109,7 +131,7 @@ export async function loginUser(data: {
     user.role = Role.ADMIN;
   }
 
-  const profile = await db.findProfileByUserId(user.id);
+  const profile = sanitizeProfile(await db.findProfileByUserId(user.id));
   const token = generateToken({
     userId: user.id,
     email: user.email,
@@ -138,7 +160,7 @@ export async function getMe(userId: string): Promise<UserWithProfile> {
     user.role = Role.ADMIN;
   }
 
-  const profile = await db.findProfileByUserId(user.id);
+  const profile = sanitizeProfile(await db.findProfileByUserId(user.id));
   const { passwordHash: _, ...safeUser } = user;
   return {
     ...safeUser,

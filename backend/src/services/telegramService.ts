@@ -221,7 +221,7 @@ export async function resolveTelegramConfig(): Promise<{
       botToken: cleanBotToken(dbCreds.botToken),
       chatId: cleanChatId(dbCreds.chatId),
       source: 'database',
-      botUsername: dbCreds.botUsername || 'Allvaultbot',
+      botUsername: dbCreds.botUsername,
     };
   }
 
@@ -234,7 +234,6 @@ export async function resolveTelegramConfig(): Promise<{
       botToken: normalizedEnv.botToken,
       chatId: normalizedEnv.chatId,
       source: 'env',
-      botUsername: 'Allvaultbot',
     };
   }
 
@@ -243,8 +242,7 @@ export async function resolveTelegramConfig(): Promise<{
   return {
     botToken: defaultToken,
     chatId: defaultChatId,
-    source: defaultToken ? 'database' : 'none',
-    botUsername: 'Allvaultbot',
+    source: defaultToken ? 'env' : 'none',
   };
 }
 
@@ -255,7 +253,7 @@ export async function getTelegramConfigStatus() {
     botTokenConfigured: Boolean(resolved.botToken),
     chatIdConfigured: Boolean(resolved.chatId),
     source: resolved.source,
-    botUsername: resolved.botUsername || 'Allvaultbot',
+    botUsername: resolved.botUsername || null,
     maskedToken: resolved.botToken ? maskToken(resolved.botToken) : null,
     chatIdHint: resolved.chatId ? maskChatId(resolved.chatId) : null,
   };
