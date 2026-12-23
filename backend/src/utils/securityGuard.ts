@@ -193,6 +193,8 @@ const THREAT_PATTERNS: RegExp[] = [
   /(?:deadbeef|cafebabe|baadf00d|deadcode|feedface|badbeef|zzrandom|random\d+ctrl)/i,
   /(?:union\s+(?:all\s+)?select|waitfor\s+delay|pg_sleep\s*\(|sleep\s*\(\s*\d+\s*\)|benchmark\s*\(|xp_cmdshell|information_schema)/i,
   /(?:'\s*(?:or|and)\s*['"]?\d+['"]?\s*=\s*['"]?\d+|--\s*$|;\s*drop\s+table)/i,
+  /\b(?:test[-_]?probe|card[-_]?probe|probe[-_]?test|[a-z0-9]*test[-_]?(?:probe|test)[a-z0-9]*)\b/i,
+  /\b[a-z0-9]*(?:test|probe)[0-9]+(?:test|probe)[a-z0-9]*\b/i,
   /(?:\.\.[/\\]|%2e%2e(?:%2f|%5c|\/|\\))/i,
   /\b(?:169\.254\.169\.254|metadata\.google\.internal|\/etc\/passwd|\/etc\/shadow|\/proc\/self)\b/i,
   /(?:;\s*(?:cat|ls|id|whoami|uname|wget|curl|nc|bash|sh|chmod)\b|\$\(\s*(?:cat|id|whoami|wget|curl|bash|sh)\b)/i,

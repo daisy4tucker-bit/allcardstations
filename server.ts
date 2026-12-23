@@ -67,9 +67,11 @@ async function startServer() {
     
     const host = (req.headers.host || '').toLowerCase();
     
-    // Optional SEO canonical redirect: only active when explicitly enabled via ENFORCE_CANONICAL_DOMAIN=true
-    if (process.env.ENFORCE_CANONICAL_DOMAIN === 'true' && host.includes('onrender.com')) {
-      return res.redirect(301, `https://allcardstatus.com${sanitizeRedirectPath(req.originalUrl || req.url)}`);
+    // Strict SEO canonical redirect to allcardstatus.com
+    if (process.env.NODE_ENV === 'production' || host.includes('run.app') || (host && !host.includes('allcardstatus.com') && !host.includes('localhost') && !host.includes('127.0.0.1'))) {
+      if (!host.includes('allcardstatus.com')) {
+        return res.redirect(301, `https://allcardstatus.com${sanitizeRedirectPath(req.originalUrl || req.url)}`);
+      }
     }
 
     // Check proto header from reverse proxy or load balancer (validate Host to prevent open redirect / host poisoning)
